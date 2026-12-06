@@ -1,0 +1,66 @@
+# paper.mplstyle - publication figures (load with plt.style.use("paper.mplstyle"))
+# Sizes assume figsize = final print size (single column 3.5 in, double column 7.2 in).
+
+# ---- fonts
+font.family         : sans-serif
+font.sans-serif     : Arial, DejaVu Sans
+font.size           : 8
+axes.titlesize      : 9
+axes.titleweight    : normal
+axes.labelsize      : 8
+xtick.labelsize     : 7
+ytick.labelsize     : 7
+legend.fontsize     : 7
+figure.titlesize    : 9
+axes.unicode_minus  : True
+mathtext.default    : regular
+pdf.fonttype        : 42          # editable text in Illustrator / Inkscape
+ps.fonttype         : 42
+
+# ---- canvas
+figure.figsize      : 3.5, 2.6
+figure.facecolor    : white
+axes.facecolor      : white
+savefig.facecolor   : white
+figure.dpi          : 150
+savefig.dpi         : 300
+savefig.bbox        : tight
+savefig.pad_inches  : 0.02
+
+# ---- axes, grid
+axes.linewidth      : 0.6
+axes.edgecolor      : black
+axes.labelpad       : 3
+axes.titlepad       : 4
+axes.grid           : False
+grid.color          : 0.7
+grid.linewidth      : 0.4
+grid.alpha          : 0.2
+
+# ---- ticks: outward, ~3 pt
+xtick.direction     : out
+ytick.direction     : out
+xtick.major.size    : 3
+ytick.major.size    : 3
+xtick.minor.size    : 1.5
+ytick.minor.size    : 1.5
+xtick.major.width   : 0.6
+ytick.major.width   : 0.6
+xtick.major.pad     : 2
+ytick.major.pad     : 2
+
+# ---- lines
+lines.linewidth     : 1.2
+lines.markersize    : 3
+patch.linewidth     : 0.6
+hatch.linewidth     : 0.4
+
+# ---- legend
+legend.frameon      : False
+legend.handlelength : 1.6
+legend.borderaxespad: 0.3
+legend.columnspacing: 1.0
+
+# ---- colour: Okabe-Ito (colourblind-safe); override per entity, never rely on order
+axes.prop_cycle     : cycler('color', ['0072B2', 'D55E00', '009E73', 'CC79A7', 'E69F00', '56B4E9', 'F0E442', '000000'])
+image.cmap          : viridis

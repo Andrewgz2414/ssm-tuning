@@ -1,0 +1,31 @@
+# conda env create -f environment.yml, then follow README.md, "Install" (pyRTE-RRTMGP with the SSM, then this package).
+name: ssm-tuning
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python >=3.11,<3.15
+  # to build pyRTE-RRTMGP from source. rte_rrtmgp is pinned: 1.10 changes the RRTMGP reference fluxes (up to
+  # 0.75 W m-2 on RCE), and every shipped result was computed with 1.9.
+  - rte_rrtmgp =1.9.3
+  - cmake
+  - ninja
+  - scikit-build-core
+  - pybind11 <3
+  - c-compiler
+  - cxx-compiler
+  # pyRTE-RRTMGP's own dependencies (dask is imported by pyrte_rrtmgp.rrtmgp but not declared by it)
+  - dask
+  - numba >=0.64
+  - molmass
+  - requests
+  # this package
+  - numpy
+  - scipy
+  - xarray
+  - netcdf4
+  - cma
+  - matplotlib
+  - pytest
+  - ipykernel
+  - pip
