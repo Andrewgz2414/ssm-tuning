@@ -54,6 +54,7 @@ import numpy as np
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import ListedColormap, LogNorm
 from matplotlib.lines import Line2D
+from matplotlib.ticker import MaxNLocator
 
 # %% Settings, from the command line
 QUANTITIES = ["flux", "heating", "forcing_co2"]  # the three terms of the loss
@@ -77,26 +78,27 @@ if set(steps) - set(ALL_STEPS):
     parser.error(f"unknown step {', '.join(sorted(set(steps) - set(ALL_STEPS)))}; choose from {', '.join(ALL_STEPS)}")
 
 # %% Colours, markers and labels: the same thing looks the same in every figure
-plt.style.use(HERE / "paper.mplstyle")  # fonts, line widths, 300 dpi, tight margins
+plt.style.use(HERE / "paper.mplstyle")  # line widths, 300 dpi, tight margins
+plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 11, "xtick.labelsize": 9, "ytick.labelsize": 9,
+                     "legend.fontsize": 10, "legend.frameon": True, "legend.borderpad": 0.6, "legend.handlelength": 2.2,
+                     "figure.titlesize": 12, "figure.titleweight": "bold"})
 WIDTH = 7.2  # figure width [inch], a two-column journal page
+PANEL_LETTER = {"xycoords": "axes fraction", "xytext": (-6, 5), "textcoords": "offset points", "fontsize": 11,
+                "fontweight": "bold", "ha": "right", "va": "bottom"}  # A, B, C ... at the top left of each panel
 
 SETS = ["W26", "CP26"]  # panel order
-DEFAULT_COLOR = "0.45"  # grey: the default (published) triangles
-# f1/f0 is a colour: light = weighted to the flux, dark = weighted to heating. The palest yellow is cut off.
+# each λ has its own colour and marker (the colours can be told apart by colour-blind readers)
+LAMBDA_STYLE = {0.0: ("#0072B2", "o"), 0.1: ("#E69F00", "^"), 0.3: ("#009E73", "s"), 1.0: ("#CC79A7", "D")}
+OTHER_STYLE = ("0.4", "X")  # any other λ
+# f1/f0 is a colour scale: light = weighted to the flux, dark = weighted to heating. The palest yellow is cut off.
 RATIO_CMAP = ListedColormap(plt.get_cmap("viridis_r")(np.linspace(0.12, 1.0, 256)))
 RATIO_NORM = LogNorm(0.4, 70)
 PAPER_RATIO = 1 / 0.15  # f1/f0 at the paper's weights
-# λ is a marker shape
-LAMBDA_MARKERS = {0.0: "o", 0.001: "v", 0.003: "<", 0.01: ">", 0.03: "^", 0.1: "s", 0.3: "D", 1.0: "P"}
 
-QUANTITY_LABELS = {"flux": "net flux", "heating": "heating rate", "forcing_co2": "8xCO$_2$ forcing"}
+QUANTITY_LABELS = {"flux": "flux", "heating": "heating", "forcing_co2": "CO$_2$ forcing"}
 QUANTITY_UNITS = {"flux": "W m$^{-2}$", "heating": "K day$^{-1}$", "forcing_co2": "W m$^{-2}$"}
 METRIC_LABELS = {"rmse": "RMSE", "mae": "MAE", "bias": "bias", "p50": "median |error|", "p95": "95th pct |error|",
                  "std": "error std", "skill_mse": "1 - MSE skill", "skill_mae": "1 - MAE skill"}
-
-# The SSM computes absorption at these 41 wavenumbers [cm-1]. The loss peaks whenever a ν0 sits exactly on one of them
-# and has a minimum on either side, so ν0 ends up in one of several separate "basins".
-GRID = np.linspace(50.0, 3000.0, 41)
 
 # %% Load the runs: one dictionary per *_runs.json, used by every step
 runs = []
@@ -194,10 +196,12 @@ if "summary" in steps:
 # tuned triangles on the test profiles, takes the error err = SSM - RRTMGP and measures it in eight ways:
 #   rmse       sqrt(mean(err^2)), what the loss uses. It must match the value stored in the run, or the script stops
 #   mae        mean(|err|), less sensitive to a few large errors
-#   bias       mean(err). Flux is net = down - up; a heating bias above 0 means too little longwave cooling
+#   bias       mean(err). All three quantities are negative on average, so: net flux (down - up) bias below 0 = net
+#              upward flux too large; heating bias above 0 = too little cooling; forcing bias above 0 = too weak
 #   p50, p95   median and 95th percentile of |err|
 #   std        standard deviation of err, the spread that is left without the bias
-#   skill_mse  1 - mean(err^2) / mean(err_default^2): 0 = no better than the default triangles, 1 = perfect
+#   skill_mse  1 - mean(err^2) / mean(err_default^2): 0 = no better than the default triangles, 1 = perfect,
+#              below 0 = worse than the default
 #   skill_mae  the same with mean(|err|)
 # Each is computed per dataset over all levels and columns, then averaged over the datasets with equal weight.
 if "metrics" in steps:
@@ -270,15 +274,13 @@ if "metrics" in steps:
 
 # %% STEP 3 - tradeoff: one test error against another
 # One panel per triangle set, one marker per run. How to read it:
-#   colour         f1/f0: light = weighted to the flux, dark = weighted to heating
-#   shape          λ, the strength of the soft ν0 constraint
-#   black ring     the paper's weights (0.15, 1, 1)
-#   grey line      joins runs that differ only in f1/f0 (drawn when all runs have the same λ)
-#   grey diamond   the default triangles, or an arrow pointing to them when they are outside the panel
-#   r in the title correlation of x and y over the runs; close to -1 = lowering one error raises the other
-# X, Y, METRIC and LAM choose the two errors, the error measure and the runs.
+#   colour      f1/f0: light = weighted to the flux, dark = weighted to heating
+#   black ring  the paper's weights (0.15, 1, 1)
+#   shape       λ, the strength of the soft ν0 constraint (only if the runs have several)
+# Points from the upper left to the lower right = a trade-off. The correlation r is printed: close to -1 = lowering one
+# error raises the other. X, Y, METRIC and LAM choose the two errors, the error measure and the runs.
 if "tradeoff" in steps:
-    # --- x and y of every run and of the default triangles
+    # --- x and y of every run
     chosen = [r for r in runs if LAM is None or abs(r["lam"] - LAM) < 1e-12]
     if not chosen:
         raise SystemExit(f"no runs with λ = {LAM:g}")
@@ -286,103 +288,66 @@ if "tradeoff" in steps:
         raise SystemExit(f"{METRIC} needs {FOLDER}/error_metrics.csv: do step metrics first")
     stored = ({} if METRIC == "rmse" else
               {(m["set"], m["tag"]): m for m in csv.DictReader(open(FOLDER / "error_metrics.csv"))})
-    points, defaults = [], {}
+    points = []
     for r in chosen:
         if METRIC == "rmse":  # stored in the run itself
             x, y = r["test"][X], r["test"][Y]
-            defaults[r["set"]] = r["test_default"][X], r["test_default"][Y]
         else:  # from step 2
             x, y = (float(stored[r["set"], r["tag"]][f"{q}_{METRIC}"]) for q in (X, Y))
-            defaults[r["set"]] = tuple(float(stored[r["set"], "default"][f"{q}_{METRIC}"]) for q in (X, Y))
         points.append({"set": r["set"], "lam": r["lam"], "ratio": r["ratio"], "share": round(r["share"], 3), "x": x, "y": y,
                        "paper": abs(r["ratio"] - PAPER_RATIO) < 0.01 and abs(r["share"] - 1 / 2.15) < 0.005})
-    if METRIC.startswith("skill"):  # plot 1 - skill: the default triangles are at 1, and lower is better
+    if METRIC.startswith("skill"):  # plot 1 - skill, so that lower is better (1 = as good as the default triangles)
         points = [p | {"x": 1 - p["x"], "y": 1 - p["y"]} for p in points]
-        defaults = {s: (1 - x, 1 - y) for s, (x, y) in defaults.items()}
 
     # --- figure
-    sets = [s for s in SETS if s in defaults]
+    sets = [s for s in SETS if any(p["set"] == s for p in points)]
     lams = sorted({p["lam"] for p in points})
-    fig = plt.figure(figsize=(WIDTH, 3.0))
-    gs = fig.add_gridspec(1, len(sets), wspace=0.22)
-    axes = [fig.add_subplot(gs[0, i]) for i in range(len(sets))]
-    joined = False
-    for i, (ax, s) in enumerate(zip(axes, sets)):
+    fig, axes = plt.subplots(1, len(sets), figsize=(WIDTH, 3.9), squeeze=False, layout="constrained")
+    for i, (ax, s) in enumerate(zip(axes[0], sets)):
         pts = [p for p in points if p["set"] == s]
-        x, y = np.array([p["x"] for p in pts]), np.array([p["y"] for p in pts])
-
-        # grey lines, only readable with a single λ
-        for share in dict.fromkeys(p["share"] for p in pts):
-            line = sorted((p for p in pts if p["share"] == share), key=lambda p: p["ratio"])
-            if len(lams) == 1 and len(line) > 2:
-                ax.plot([p["x"] for p in line], [p["y"] for p in line], color="0.75", lw=0.8, zorder=1)
-                joined = True
-        # the runs, one marker shape per λ
         for lam in lams:
             sel = [p for p in pts if p["lam"] == lam]
             ax.scatter([p["x"] for p in sel], [p["y"] for p in sel], c=[p["ratio"] for p in sel], cmap=RATIO_CMAP,
-                       norm=RATIO_NORM, marker=LAMBDA_MARKERS.get(lam, "X"), s=22, edgecolors="black", linewidths=0.4,
-                       zorder=3)
-        # rings around the runs at the paper's weights
-        ax.scatter([p["x"] for p in pts if p["paper"]], [p["y"] for p in pts if p["paper"]], s=80, facecolors="none",
-                   edgecolors="black", linewidths=0.8, zorder=4, label="paper weights")
-
-        # The axes cover the tuned runs. The default triangles are usually far away: draw them as a diamond if they are
-        # close enough, else as an arrow at the edge with their values.
-        pad_x, pad_y = 0.08 * (np.ptp(x) or abs(x[0]) or 1), 0.08 * (np.ptp(y) or abs(y[0]) or 1)
-        xlim, ylim = [x.min() - pad_x, x.max() + pad_x], [y.min() - pad_y, y.max() + pad_y]
-        dx, dy = defaults[s]
-        if xlim[0] - 3 * pad_x <= dx <= xlim[1] + 3 * pad_x and ylim[0] - 3 * pad_y <= dy <= ylim[1] + 3 * pad_y:
-            xlim = [min(xlim[0], dx - pad_x), max(xlim[1], dx + pad_x)]
-            ylim = [min(ylim[0], dy - pad_y), max(ylim[1], dy + pad_y)]
-            ax.scatter([dx], [dy], marker="D", s=22, color=DEFAULT_COLOR, zorder=3, label="default triangles")
-        else:
-            edge_x, edge_y = np.clip(dx, *xlim), np.clip(dy, *ylim)
-            up = np.sign(dy - edge_y)  # 1 = above the panel, -1 = below, 0 = beside it
-            text_x = -35 if edge_x > np.mean(xlim) else 35  # put the text on the inner side of the arrow
-            text_y = -24 * up if up else (-24 if edge_y > np.mean(ylim) else 24)
-            ax.annotate(f"default\n{dx:.3g}, {dy:.3g}".replace("-", "\u2212"), xy=(edge_x, edge_y), xytext=(text_x, text_y),
-                        textcoords="offset points", ha="center", va="center", fontsize=7, color=DEFAULT_COLOR,
-                        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1},
-                        arrowprops={"arrowstyle": "->", "color": DEFAULT_COLOR, "lw": 0.8}, zorder=2)
-        ax.set_xlim(xlim)
-        ax.set_ylim(ylim)
+                       norm=RATIO_NORM, marker=LAMBDA_STYLE.get(lam, OTHER_STYLE)[1], s=65, edgecolors="black",
+                       linewidths=0.6, zorder=3)
+        paper = [p for p in pts if p["paper"]]
+        ax.scatter([p["x"] for p in paper], [p["y"] for p in paper], s=190, facecolors="none", edgecolors="black",
+                   linewidths=1.4, zorder=4)
+        ax.margins(0.12)
         if METRIC == "bias":  # lines at zero bias
-            ax.axhline(0.0, color="0.3", lw=0.8, ls="--", zorder=0.5)
-            ax.axvline(0.0, color="0.3", lw=0.8, ls="--", zorder=0.5)
-
-        r_xy = np.corrcoef(x, y)[0, 1] if len(pts) > 2 else np.nan
-        ax.set_title(f"{s}: r = {r_xy:+.2f} over {len(pts)} runs".replace("-", "\u2212"))
-        x_label, y_label = (f"{METRIC_LABELS[METRIC]}, {QUANTITY_LABELS[q]}" if METRIC.startswith("skill") else
-                            f"test {METRIC_LABELS[METRIC]}, {QUANTITY_LABELS[q]} ({QUANTITY_UNITS[q]})" for q in (X, Y))
-        ax.set_xlabel(x_label)
+            ax.axhline(0, color="black", lw=0.8, ls="--", zorder=1)
+            ax.axvline(0, color="black", lw=0.8, ls="--", zorder=1)
+        x_label, y_label = (f"{QUANTITY_LABELS[q]} {METRIC_LABELS[METRIC]}" if METRIC.startswith("skill") else
+                            f"{QUANTITY_LABELS[q]} {METRIC_LABELS[METRIC]} ({QUANTITY_UNITS[q]})" for q in (X, Y))
+        ax.set_xlabel(x_label[0].upper() + x_label[1:])
         if i == 0:
-            ax.set_ylabel(y_label)
-        ax.annotate(f"({chr(97 + i)})", (0, 1), xycoords="axes fraction", xytext=(-4, 4), textcoords="offset points",
-                    fontsize=9, fontweight="bold", ha="right", va="bottom")  # panel letter (a), (b)
+            ax.set_ylabel(y_label[0].upper() + y_label[1:])
+        ax.set_title(s)
+        ax.annotate("ABCDEFGHIJKL"[i], (0, 1), **PANEL_LETTER)
+        if len(pts) > 2:
+            r_xy = np.corrcoef([p["x"] for p in pts], [p["y"] for p in pts])[0, 1]
+            print(f"{s}: correlation of {Y} and {X} r = {r_xy:+.2f} over {len(pts)} runs")
 
-    cbar = fig.colorbar(ScalarMappable(norm=RATIO_NORM, cmap=RATIO_CMAP), ax=axes, fraction=0.03, pad=0.02, aspect=30)
-    cbar.set_label("weight ratio f$_1$/f$_0$ (heating / flux)")
     ticks = sorted({round(p["ratio"], 3) for p in points})
-    if len(ticks) > 10:  # too many different ratios to label each one
-        ticks = [0.5, 1, 2, 5, 10, 20, 50]
-    ticks = [t for t in ticks if RATIO_NORM.vmin <= t <= RATIO_NORM.vmax]
-    cbar.set_ticks(ticks, labels=[f"{t:.3g}" for t in ticks])
-    cbar.minorticks_off()
+    if len(ticks) > 1:  # no colour bar if all runs have the same f1/f0
+        cbar = fig.colorbar(ScalarMappable(norm=RATIO_NORM, cmap=RATIO_CMAP), ax=axes, aspect=25)
+        cbar.set_label("Weight ratio f$_1$/f$_0$ (heating / flux)")
+        if len(ticks) > 10:  # too many different ratios to label each one
+            ticks = [0.5, 1, 2, 5, 10, 20, 50]
+        ticks = [t for t in ticks if RATIO_NORM.vmin <= t <= RATIO_NORM.vmax]
+        cbar.set_ticks(ticks, labels=[f"{t:.3g}" for t in ticks])
+        cbar.minorticks_off()
 
-    # One legend for both panels, right above them. The λ markers get a white fill, because the colour means f1/f0.
-    handles = {label: h for ax in axes for h, label in zip(*ax.get_legend_handles_labels())}
-    n_lines = len(handles)
+    # the λ markers get a white fill in the legend, because the colour means f1/f0
+    handles = [Line2D([], [], ls="", marker="o", markersize=12, markerfacecolor="none", markeredgecolor="black",
+                      markeredgewidth=1.4, label="paper's weights")]
     if len(lams) > 1:
-        handles |= {f"λ = {lam:g}": Line2D([], [], ls="", marker=LAMBDA_MARKERS.get(lam, "X"), markersize=5,
-                                           markerfacecolor="white", markeredgecolor="black", markeredgewidth=0.6)
-                    for lam in lams}
-    if joined:
-        handles["joined in order of f$_1$/f$_0$"] = Line2D([], [], color="0.75", lw=0.8)
-    fig.canvas.draw()
-    top = max(ax.get_tightbbox().y1 for ax in fig.axes) / fig.bbox.height
-    fig.legend(handles.values(), handles.keys(), loc="lower center", bbox_to_anchor=(0.5, top),
-               ncol=min(len(handles) - n_lines + 2, 6))
+        handles += [Line2D([], [], ls="", marker=LAMBDA_STYLE.get(lam, OTHER_STYLE)[1], markersize=7,
+                           markerfacecolor="white", markeredgecolor="black", label=f"λ = {lam:g}") for lam in lams]
+    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles))
+    word = "error" if METRIC == "rmse" else METRIC_LABELS[METRIC]
+    title = f"{QUANTITY_LABELS[Y]} {word} vs. {QUANTITY_LABELS[X]} {word}"
+    fig.suptitle(title[0].upper() + title[1:])
 
     stem = f"tradeoff_{METRIC}_{Y}_vs_{X}" + (f"_lam{LAM:g}" if LAM is not None else "")
     (FOLDER / "figures").mkdir(exist_ok=True)
@@ -391,72 +356,53 @@ if "tradeoff" in steps:
     print(f"wrote {FOLDER}/figures/{stem}.pdf and .png")
 
 # %% STEP 4 - ratio: test errors and CO2 ν0 against the weight ratio f1/f0
-# One column per triangle set, one line per λ (darker blue = larger λ). The rows are the three test RMSEs, test C_paper
-# and the tuned CO2 band centre. Dashed grey = the default triangles, dotted vertical = the paper's f1/f0 of 6.67.
-# The faint lines in the bottom row are the SSM grid points. A jump of ν0 across one of them is a change of basin, and
-# the errors usually jump with it.
+# One column per triangle set, one line per λ. The rows are the three test RMSEs, the overall test score C_paper and the
+# tuned CO2 band centre ν0. The black vertical line is the paper's f1/f0 of 6.67.
+# ν0 cannot move smoothly: the SSM computes absorption on a fixed grid of wavenumbers (every 73.75 cm-1, here 640 and
+# 713.75), and the loss peaks when ν0 sits on a grid point. So ν0 settles in one of several separate minima ("basins"),
+# and when it jumps from one to another, the errors usually jump with it.
 if "ratio" in steps:
     # --- only runs with the most common CO2 share, so that the lines differ in f1/f0 and λ alone
     common_share = Counter(round(r["share"], 3) for r in runs).most_common(1)[0][0]
     chosen = [r for r in runs if round(r["share"], 3) == common_share]
     sets = [s for s in SETS if any(r["set"] == s for r in chosen)]
     lams = sorted({r["lam"] for r in chosen})
-    lam_colors = {lam: plt.get_cmap("Blues")(0.45 + 0.5 * i / max(len(lams) - 1, 1)) for i, lam in enumerate(lams)}
-    panels = [(q, f"{QUANTITY_LABELS[q]}\nRMSE ({QUANTITY_UNITS[q]})") for q in QUANTITIES]
-    panels += [("C_paper", "test C$_{paper}$"), ("nu0_co2", "CO$_2$ \u03bd$_0$ (cm$^{-1}$)")]
+    ratios = sorted({round(r["ratio"], 3) for r in chosen})
+    panels = [("flux", "Flux RMSE\n(W m$^{-2}$)"), ("heating", "Heating RMSE\n(K day$^{-1}$)"),
+              ("forcing_co2", "CO$_2$ forcing RMSE\n(W m$^{-2}$)"), ("C_paper", "Overall score\nC$_{paper}$"),
+              ("nu0_co2", "CO$_2$ ν$_0$\n(cm$^{-1}$)")]
 
     # --- figure
-    fig = plt.figure(figsize=(WIDTH, 7.6))
-    gs = fig.add_gridspec(len(panels), len(sets), hspace=0.32, wspace=0.18)
-    axes = np.array([[fig.add_subplot(gs[i, j]) for j in range(len(sets))] for i in range(len(panels))])
+    fig, axes = plt.subplots(len(panels), len(sets), figsize=(WIDTH, 9.2), sharex=True, sharey="row", squeeze=False,
+                             layout="constrained")
     for j, s in enumerate(sets):
         of_set = [r for r in chosen if r["set"] == s]
-        ratios = sorted({round(r["ratio"], 3) for r in of_set})
         k = of_set[0]["params"].index("nu0_co2")
         for i, (key, label) in enumerate(panels):
             ax = axes[i, j]
             for lam in lams:
+                color, marker = LAMBDA_STYLE.get(lam, OTHER_STYLE)
                 line = sorted((r for r in of_set if r["lam"] == lam), key=lambda r: r["ratio"])
                 ax.plot([r["ratio"] for r in line], [r["x"][k] if key == "nu0_co2" else r["test"][key] for r in line],
-                        color=lam_colors[lam], marker=LAMBDA_MARKERS.get(lam, "X"), markersize=3.5, lw=1.2,
-                        label=f"λ = {lam:g}")
-            lo, hi = ax.get_ylim()
-            if key == "nu0_co2":
-                for g in GRID[(GRID > lo - 20) & (GRID < hi + 20)]:
-                    ax.axhline(g, color="0.7", lw=0.5, alpha=0.6, zorder=0)
-                ax.axhline(of_set[0]["x_default"][k], color=DEFAULT_COLOR, lw=0.8, ls="--", zorder=0.5,
-                           label="default triangles")
-                ax.set_ylim(lo, hi)
-            elif of_set[0]["test_default"][key] <= hi + 0.5 * (hi - lo):
-                ax.axhline(of_set[0]["test_default"][key], color=DEFAULT_COLOR, lw=0.8, ls="--", zorder=0.5,
-                           label="default triangles")
-            else:  # a line this far up would squash the tuned runs, so give the number instead
-                ax.text(1.0, 1.02, f"default {of_set[0]['test_default'][key]:.3g} (off scale)", transform=ax.transAxes,
-                        ha="right", va="bottom", fontsize=7, color=DEFAULT_COLOR)
-            ax.axvline(PAPER_RATIO, color="0.5", lw=0.8, ls=":", zorder=0.5, label="paper ratio")
-            ax.set_xscale("log")
-            ax.set_xticks(ratios, labels=[f"{t:.3g}" for t in ratios] if i == len(panels) - 1 else [""] * len(ratios))
-            ax.minorticks_off()
+                        color=color, marker=marker, markersize=6, lw=1.4, zorder=4 if lam == 0 else 3,
+                        label=f"λ = {lam:g}" + (" (no penalty)" if lam == 0 else ""))
+            ax.axvline(PAPER_RATIO, color="black", lw=1.2, zorder=1, label="paper's weights")
             if j == 0:
                 ax.set_ylabel(label)
-            ax.annotate(f"({chr(97 + i * len(sets) + j)})", (0, 1), xycoords="axes fraction", xytext=(-4, 4),
-                        textcoords="offset points", fontsize=9, fontweight="bold", ha="right", va="bottom")
+            ax.annotate("ABCDEFGHIJKL"[i * len(sets) + j], (0, 1), **PANEL_LETTER)
+        axes[0, j].set_title(s)
+        axes[-1, j].set_xlabel("Weight ratio f$_1$/f$_0$ (heating / flux)")
         best = min(of_set, key=lambda r: r["train"]["C_paper"])  # chosen on training, reported on test
-        axes[0, j].set_title(f"{s}: best by train C$_{{paper}}$ is f$_1$/f$_0$ = {best['ratio']:.3g}, λ = {best['lam']:g}\n"
-                             f"test C$_{{paper}}$ {best['test']['C_paper']:.3f} "
-                             f"(default {best['test_default']['C_paper']:.2f})", pad=12)
-        axes[-1, j].set_xlabel("weight ratio f$_1$/f$_0$ (heating / flux)")
-    for row in axes:  # the same y axis across a row, so the two sets compare directly
-        limits = [ax.get_ylim() for ax in row]
-        for ax in row:
-            ax.set_ylim(min(lo for lo, hi in limits), max(hi for lo, hi in limits))
-        for ax in row[1:]:
-            ax.set_yticklabels([])
-
-    handles = {label: h for ax in fig.axes for h, label in zip(*ax.get_legend_handles_labels())}
-    fig.canvas.draw()
-    top = max(ax.get_tightbbox().y1 for ax in fig.axes) / fig.bbox.height
-    fig.legend(handles.values(), handles.keys(), loc="lower center", bbox_to_anchor=(0.5, top), ncol=len(lams) + 2)
+        print(f"{s}: lowest training C_paper at f1/f0 = {best['ratio']:.3g}, λ = {best['lam']:g}; "
+              f"its test C_paper is {best['test']['C_paper']:.3f}")
+    axes[0, 0].set_xscale("log")  # shared by all panels
+    axes[0, 0].set_xticks(ratios, labels=[f"{t:.3g}" for t in ratios])
+    axes[0, 0].minorticks_off()
+    for ax in axes[:, 0]:  # at least four round numbers on every y axis
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=7, steps=[1, 2, 2.5, 5, 10], min_n_ticks=4))
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=len(labels), columnspacing=1.2, handlelength=1.8)
+    fig.suptitle("Effect of the heating / flux weight ratio")
     (FOLDER / "figures").mkdir(exist_ok=True)
     for ext in ("pdf", "png"):
         fig.savefig(FOLDER / "figures" / f"vs_ratio.{ext}")
@@ -464,8 +410,9 @@ if "ratio" in steps:
 
 # %% STEP 5 - history: best loss so far against the number of evaluations
 # One line per run. A flat end means that more evaluations would hardly have helped. The dot marks the first evaluation
-# within 1 % of the final loss, and the panel title gives the median of these counts. The loss is the one the optimizer
-# minimized (C + P at the run's own weights), so compare the shapes of the lines, not their heights.
+# within 1 % of the final loss; the count is printed. The loss is the one the optimizer minimized (C + P at the run's own
+# weights), so compare the shapes of the lines, not their heights. The figure starts at evaluation 10: the first
+# 10 (W26) or 13 (CP26) evaluations only measure the slope of the loss, with one small step in each parameter.
 if "history" in steps:
     # --- best loss so far, for every log
     TOL = 0.01
@@ -485,55 +432,59 @@ if "history" in steps:
 
     # --- figure
     sets = [s for s in SETS if any(h["set"] == s for h in lines)]
-    fig, axes = plt.subplots(1, len(sets), figsize=(WIDTH, 2.8), squeeze=False, gridspec_kw={"wspace": 0.25})
+    ratios = sorted({round(h["ratio"], 3) for h in lines if h["ratio"]})
+    fig, axes = plt.subplots(1, len(sets), figsize=(WIDTH, 3.5), sharey=True, squeeze=False, layout="constrained")
     for i, (ax, s) in enumerate(zip(axes[0], sets)):
         of_set = [h for h in lines if h["set"] == s]
         for h in of_set:
-            color = RATIO_CMAP(RATIO_NORM(h["ratio"])) if h["ratio"] else "black"
-            ax.plot(np.arange(1, len(h["best"]) + 1), h["best"], color=color, lw=1.2)
-            ax.plot(h["n_tol"], h["best"][h["n_tol"] - 1], "o", color=color, markersize=3.5, markeredgecolor="black",
-                    markeredgewidth=0.4)
+            color = RATIO_CMAP(RATIO_NORM(h["ratio"])) if len(ratios) > 1 and h["ratio"] else "#0072B2"
+            ax.plot(np.arange(1, len(h["best"]) + 1), h["best"], color=color, lw=2)
+            ax.plot(h["n_tol"], h["best"][h["n_tol"] - 1], "o", color="#D55E00", markersize=9, markeredgecolor="black",
+                    markeredgewidth=0.8, zorder=3)
         ax.set_xscale("log")
-        lowest = min(h["best"][-1] for h in of_set)
-        after_10 = max(h["best"][min(9, len(h["best"]) - 1)] for h in of_set)  # leaves out the high losses at the start
-        ax.set_ylim(0.97 * lowest, after_10 + 0.03 * lowest)
-        ax.set_xlabel("loss evaluations")
+        ax.set_xlim(left=10)
+        ax.set_xlabel("Number of evaluations")
         if i == 0:
-            ax.set_ylabel("best training loss so far")
-        ax.set_title(f"{s}\nwithin {TOL:.0%} of final after {np.median([h['n_tol'] for h in of_set]):.0f} evaluations"
-                     + (" (median)" if len(of_set) > 1 else ""))
-        ax.annotate(f"({chr(97 + i)})", (0, 1), xycoords="axes fraction", xytext=(-4, 4), textcoords="offset points",
-                    fontsize=9, fontweight="bold", ha="right", va="bottom")
-    ratios = sorted({round(h["ratio"], 3) for h in lines if h["ratio"]})
-    if len(ratios) > 1:  # a colour bar only if the runs differ in f1/f0
-        cbar = fig.colorbar(ScalarMappable(norm=RATIO_NORM, cmap=RATIO_CMAP), ax=list(axes[0]), fraction=0.03, pad=0.02,
-                            aspect=30)
-        cbar.set_label("weight ratio f$_1$/f$_0$")
-        if len(ratios) <= 10:
-            ticks = [t for t in ratios if RATIO_NORM.vmin <= t <= RATIO_NORM.vmax]
-            cbar.set_ticks(ticks, labels=[f"{t:.3g}" for t in ticks])
-            cbar.minorticks_off()
-    elif ratios:
-        fig.text(0.5, -0.04, f"all runs at f$_1$/f$_0$ = {ratios[0]:.3g}", ha="center", va="top", fontsize=7)
+            ax.set_ylabel("Best loss so far")
+        ax.set_title(s)
+        ax.annotate("ABCDEFGHIJKL"[i], (0, 1), **PANEL_LETTER)
+        print(f"{s}: within {TOL:.0%} of the final loss after {np.median([h['n_tol'] for h in of_set]):.0f} evaluations"
+              + (f" (median of {len(of_set)} runs)" if len(of_set) > 1 else ""))
+    lowest = min(h["best"][-1] for h in lines)
+    after_10 = max(h["best"][min(9, len(h["best"]) - 1)] for h in lines)
+    axes[0, 0].set_ylim(0.95 * lowest, after_10 + 0.05 * lowest)
+    if len(ratios) > 1:  # several weight ratios: show them as colours
+        cbar = fig.colorbar(ScalarMappable(norm=RATIO_NORM, cmap=RATIO_CMAP), ax=axes, aspect=25)
+        cbar.set_label("Weight ratio f$_1$/f$_0$ (heating / flux)")
+        ticks = [0.5, 1, 2, 5, 10, 20, 50]
+        cbar.set_ticks(ticks, labels=[f"{t:g}" for t in ticks])
+        cbar.minorticks_off()
+    fig.legend(handles=[Line2D([], [], color="0.3" if len(ratios) > 1 else "#0072B2", lw=2, label="best loss so far"),
+                        Line2D([], [], ls="", marker="o", color="#D55E00", markersize=9, markeredgecolor="black",
+                               label=f"within {TOL:.0%} of the final loss")], loc="outside lower center", ncol=2)
+    fig.suptitle("Loss during the optimization")
     (FOLDER / "figures").mkdir(exist_ok=True)
     for ext in ("pdf", "png"):
         fig.savefig(FOLDER / "figures" / f"history.{ext}")
     print(f"wrote {FOLDER}/figures/history.pdf and .png ({len(lines)} runs)")
 
 # %% STEP 6 - slices: how tightly the loss constrains each parameter
-# One figure per run made with --slices, one panel per parameter, with two curves of the training loss C:
-#   slice (blue)       C along this parameter, all others fixed at their tuned values
-#   envelope (orange)  the lowest C the optimizer ever found with this parameter near that value, whatever the others were
+# One figure per run made with --slices, one row per triangle and one panel per parameter. The black vertical line is the
+# tuned value, and there are two curves of the training loss C:
+#   blue line    "only this parameter changes", the slice: all other parameters stay at their tuned values
+#   orange dots  "all parameters can change", the envelope: the lowest C the optimizer ever found with this parameter near
+#                that value, whatever the others were
 # Narrow curves = the loss pins the parameter down. A narrow slice with a wide envelope = the other parameters can make
 # up for a change in this one, so its tuned value means little on its own. The envelope only knows the points the
 # optimizer visited, so the true one can be lower.
 # After a short run that can make the envelope look narrower than the slice.
-# The panel titles give the share of the search range where C stays within 1 % of the final C (dotted line).
+# The table (printed and <tag>_sensitivity.csv) gives the range of each parameter where C stays within 1 % of the final C.
 if "slices" in steps:
     TOL = 0.01
     N_BINS = 60  # bins of the envelope across the search range
-    SYMBOLS = {"nu0": "\u03bd$_0$ (cm$^{-1}$)", "l": "l (cm$^{-1}$)",
-               "log10": "log$_{10}$ \u03ba$_0$ (\u03ba$_0$ in m$^2$ kg$^{-1}$)"}
+    SYMBOLS = {"nu0": "Band centre ν$_0$ (cm$^{-1}$)", "l": "Width $\\ell$ (cm$^{-1}$)",
+               "log10": "Strength log$_{10}$ κ$_0$"}
+    TRIANGLES = {"co2": "CO$_2$", "h2o-rot": "H$_2$O rotational", "h2o-vr": "H$_2$O vib-rot", "h2o-cont": "H$_2$O continuum"}
     for path in slice_files:
         # --- the run, its slices and its evaluation log
         folder, tag = Path(path).parent, os.path.basename(path).removesuffix("_slices.csv")
@@ -550,9 +501,8 @@ if "slices" in steps:
 
         # --- figure: one row per triangle, columns ν0, l, log10 κ0
         n_triangles = len(d["parameters"]) // 3
-        fig, axes = plt.subplots(n_triangles, 3, figsize=(WIDTH, 1.75 * n_triangles), squeeze=False,
-                                 gridspec_kw={"hspace": 0.75, "wspace": 0.25})
-        lowest = min(c_final, min(float(r["C"]) for r in slices))
+        fig, axes = plt.subplots(n_triangles, 3, figsize=(WIDTH, 2.1 * n_triangles + 0.9), sharey=True, squeeze=False,
+                                 layout="constrained")
         sensitivity = []
         for j, (ax, p, (lo, hi)) in enumerate(zip(axes.flat, d["parameters"], d["bounds"])):
             x_final, x_default = final["x"][j], d["runs"][0]["x"][j]  # tuned and default value
@@ -581,32 +531,19 @@ if "slices" in steps:
                 # where each dataset alone would put the parameter; large differences = the datasets disagree
                 **{f"argmin_{s}": v[np.argmin([float(r[f"C_{s}"]) for r in points])] for s in datasets}})
 
-            if p.startswith("nu0"):
-                for g in GRID[(GRID >= lo) & (GRID <= hi)]:
-                    ax.axvline(g, color="0.85", lw=0.6, zorder=0)
-            ax.axhline(c_max, color="0.5", lw=0.8, ls=":", zorder=1, label=f"final C + {TOL:.0%}")
-            ax.axvline(x_default, color=DEFAULT_COLOR, lw=0.8, ls="--", zorder=1, label="default")
-            ax.axvline(x_final, color="black", lw=0.8, zorder=1, label="final")
-            ax.plot(0.5 * (edges[:-1] + edges[1:]), envelope, color="#D55E00", lw=1.2, drawstyle="steps-mid", zorder=2,
-                    label="envelope: lowest C of all evaluations")
-            ax.plot(v, c, color="#0072B2", lw=1.6, zorder=3, label="slice: others fixed at final")
-            ax.set_xlim(lo, hi)
-            ax.set_ylim(0.97 * lowest, 1.5 * c_final)
+            ax.axvline(x_final, color="black", lw=1.2, zorder=1, label="tuned value")
+            ax.plot(v, c, color="#0072B2", lw=2, zorder=3, label="only this parameter changes")
+            ax.plot(0.5 * (edges[:-1] + edges[1:]), envelope, color="#E69F00", ls="", marker="o", markersize=4.5,
+                    markeredgecolor="black", markeredgewidth=0.4, zorder=4, label="all parameters can change")
+            ax.set_xlim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))  # the search range and a small margin
             ax.set_xlabel(SYMBOLS[p.split("_")[0]])
             if j % 3 == 0:
-                ax.set_ylabel(f"{p.removeprefix('nu0_')} triangle\ntraining C")
-            ax.set_title(f"slice {sensitivity[-1]['slice_width_%']:.0f} %, "
-                         f"envelope {sensitivity[-1]['envelope_width_%']:.0f} %", fontsize=7)
-            ax.annotate(f"({chr(97 + j)})", (0, 1), xycoords="axes fraction", xytext=(-4, 4), textcoords="offset points",
-                        fontsize=9, fontweight="bold", ha="right", va="bottom")
-        handles = {label: h for ax in fig.axes for h, label in zip(*ax.get_legend_handles_labels())}
-        fig.canvas.draw()
-        top = max(ax.get_tightbbox().y1 for ax in fig.axes) / fig.bbox.height
-        legend = fig.legend(handles.values(), handles.keys(), loc="lower center", bbox_to_anchor=(0.5, top), ncol=5)
-        fig.canvas.draw()  # now the height of the legend is known, and the title goes above it
-        fig.suptitle(f"{tag}: final C = {c_final:.3f} (run {d['final_run']})\n"
-                     f"panel titles: share of the bound range where C stays within {TOL:.0%} of the final C",
-                     y=legend.get_window_extent().y1 / fig.bbox.height + 0.005, va="bottom")
+                ax.set_ylabel(f"{TRIANGLES[p.removeprefix('nu0_')]}\nLoss C")
+            ax.annotate("ABCDEFGHIJKL"[j], (0, 1), **PANEL_LETTER)
+        axes[0, 0].set_ylim(0.93 * c_final, 1.8 * c_final)  # shared by all panels; higher values are cut off
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="outside lower center", ncol=3)
+        fig.suptitle("Loss around the tuned parameters")
         (folder / "figures").mkdir(exist_ok=True)
         for ext in ("pdf", "png"):
             fig.savefig(folder / "figures" / f"{tag}_slices.{ext}")
