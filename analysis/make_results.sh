@@ -4,17 +4,15 @@
 # Run from the repository root:   bash analysis/make_results.sh      (about 1 minute)
 set -eo pipefail
 export HDF5_USE_FILE_LOCKING=FALSE
-python analysis/summarize_runs.py results/ratio_sweep results/weight_grid results/optimizers results/f1_sweep \
-    results/fixed_nu0_co2 > /dev/null
-python analysis/error_metrics.py results/ratio_sweep > /dev/null
-for d in results/ratio_sweep results/weight_grid results/optimizers results/f1_sweep results/fixed_nu0_co2; do
-    python analysis/plot_tradeoff.py "$d"
+# the ratio sweep has every kind of table and figure; the other campaigns only the summary and the trade-off
+python analysis/analyze_runs.py results/ratio_sweep --steps summary,metrics,tradeoff,ratio,history > /dev/null
+for d in results/weight_grid results/optimizers results/f1_sweep results/fixed_nu0_co2; do
+    python analysis/analyze_runs.py "$d" --steps summary,tradeoff > /dev/null
 done
-python analysis/plot_tradeoff.py results/ratio_sweep --lam 0
-python analysis/plot_tradeoff.py results/ratio_sweep --lam 0 --y forcing_co2
-python analysis/plot_tradeoff.py results/ratio_sweep --lam 0 --metric mae
-python analysis/plot_tradeoff.py results/ratio_sweep --lam 0 --metric bias
-python analysis/plot_vs_ratio.py results/ratio_sweep
-python analysis/plot_history.py results/ratio_sweep
+# more trade-off figures of the ratio sweep, without the soft constraint (λ = 0)
+python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0
+python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0 --y forcing_co2
+python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0 --metric mae
+python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0 --metric bias
 python examples/final_parameters/collect_results.py > /dev/null
 python examples/final_parameters/plot_triangles.py

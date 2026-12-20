@@ -96,7 +96,7 @@ seeds stop in a minimum 1.2 % higher. The parameters and how they were made are 
 
 ## 5. Beyond RMSE (`ratio_sweep/error_metrics.csv`, λ = 0)
 
-The runs minimized RMSE. Scoring them with other metrics afterwards (`analysis/error_metrics.py`) shows:
+The runs minimized RMSE. Scoring them with other metrics afterwards (step `metrics` of `analysis/analyze_runs.py`) shows:
 
 - **The heating errors are heavy-tailed.** Heating MAE is only 0.46-0.53 of the heating RMSE (for normal errors it would be 0.80).
 - **Tuning improves the heating rate much less than the flux.** The MSE skill against the default triangles is 0.05-0.28 for heating, against 0.96-0.99 (W26) and 0.68-0.94 (CP26) for flux.
@@ -117,7 +117,7 @@ evaluations as the minimum, and compare basins (CO2 ν0), not just losses.
 
 ## 7. Identifiability†
 
-Run with `--slices`, `analysis/plot_slices.py` shows how tightly the loss pins each parameter. In the earlier
+For runs made with `--slices`, step `slices` of `analysis/analyze_runs.py` shows how tightly the loss pins each parameter. In the earlier
 all-dataset runs, the l parameters and the CO2 parameters were well constrained. The ν0 and κ0 of the H2O triangles
 were nearly flat once the other parameters could adjust: above ν0, κ depends only on κ0·exp(ν0/l). In CP26, the
 continuum triangle (h2o-cont) ends with κ0 at its lower bound and flat ν0 and l, so the tuning effectively switches

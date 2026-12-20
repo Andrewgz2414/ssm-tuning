@@ -62,16 +62,17 @@ python -m ssm_tuning.loss                                    # loss of the publi
 python scripts/run_tuning.py --datasets rce --budget 200     # a first tune on the small RCE set (about 6 s)
 python scripts/run_tuning.py                                 # W26, paper weights, all data, 5000 evaluations (~12 min)
 python scripts/run_tuning.py --constraint hard               # the same with both ν0 held at their published values
-python analysis/summarize_runs.py runs                       # table of your runs
+python analysis/analyze_runs.py runs                         # tables and figures of your runs
 ```
 
 These run on a laptop. The larger campaigns, including the final round, ran on a Slurm cluster (job scripts in
-[slurm/](slurm/)). All options, the output files, the analysis scripts and the Python interface are in
+[slurm/](slurm/)). All options, the output files, the analysis steps and the Python interface are in
 [docs/USAGE.md](docs/USAGE.md).
 
 Examples:
 
 - [`quickstart.ipynb`](examples/quickstart.ipynb): the loss, a short tune and the shipped results, in about a minute.
+- [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): every table and figure of the shipped runs, explained step by step.
 - [`final_parameters/`](examples/final_parameters/): worked example, from the choice of constraint to the final triangles.
 - [`soft_equals_hard/`](examples/soft_equals_hard/): proof and a small demonstration that an infinitely strong soft constraint on ν0 is the hard constraint.
 
@@ -102,7 +103,7 @@ All runs are multistart L-BFGS-B from the published triangles unless the folder 
 same 50/50 split and the same pyRTE-RRTMGP commit. The per-evaluation logs are left out to keep the repository
 small (about 400 MB), except for the two paper-weight runs of `ratio_sweep/` (`*_evaluations.csv.gz`). The older
 runs (`optimizers/`, `f1_sweep/`, `fixed_nu0_co2/`, `weight_grid/`) predate the ratio form of the weights, so
-their `runs.json` stores the raw weights; the analysis scripts read both. What the results show is in
+their `runs.json` stores the raw weights; the analysis script reads both. What the results show is in
 [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Repository layout
@@ -113,7 +114,7 @@ src/ssm_tuning/      the package: loss.py (states, radiative quantities, cost), 
 scripts/             run_tuning.py, the tuning driver
 slurm/               Slurm jobs of the final round (Columbia Ginsburg)
 examples/            quickstart notebook, worked example of the final triangles, soft = hard constraint proof
-analysis/            summary, error-metric and plot scripts, figure style
+analysis/            analyze_runs.py (all tables and figures), the same as a notebook, make_results.sh, figure style
 results/             shipped runs of six campaigns, with summaries and figures; the final triangles are in final/
 docs/                RESULTS.md (what the runs show), USAGE.md (options, outputs, Python interface)
 tests/               regression tests against a stored run (pytest)

@@ -27,8 +27,7 @@ from scipy.stats import qmc  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-sys.path[:0] = [str(REPO / "src"), str(REPO / "analysis")]
-from helpers import DOUBLE_COL, layout_check, panel_label, save_figure, shared_legend  # noqa: E402
+sys.path.insert(0, str(REPO / "src"))
 from pyrte_rrtmgp.rrtmgp import GasOptics  # noqa: E402
 from pyrte_rrtmgp.rrtmgp.data_files import GasOpticsFiles  # noqa: E402
 from ssm_tuning.loss import DATA_DIR, WEIGHTS, load_states, radiative_quantities  # noqa: E402
@@ -98,7 +97,7 @@ with open(HERE / "soft_equals_hard.csv", "w", newline="") as f:
 # --- figure: the nu0 shifts and the loss gap against lambda
 lam, gap, co2, h2o, bound = (np.abs([r[i] for r in rows]) for i in (0, 3, 4, 5, 6))
 plt.style.use(REPO / "analysis" / "paper.mplstyle")
-fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(DOUBLE_COL, 2.6), gridspec_kw={"wspace": 0.3})
+fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.2, 2.6), gridspec_kw={"wspace": 0.3})
 ax_a.plot(lam, bound, color="0.45", ls="--", label="upper limit from the proof")
 ax_a.plot(lam, co2, color="#D55E00", marker="o", markersize=4, label="CO$_2$ ν$_0$")
 ax_a.plot(lam, h2o, color="#56B4E9", marker="s", markersize=4, label="H$_2$O vib-rot ν$_0$")
@@ -112,7 +111,13 @@ for ax, label in ((ax_a, "(a)"), (ax_b, "(b)")):
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("penalty strength λ")
-    panel_label(ax, label)
-shared_legend(fig, ncol=5)
-print(layout_check(fig))
-print("wrote", save_figure(fig, HERE / "soft_equals_hard"))
+    ax.annotate(label, (0, 1), xycoords="axes fraction", xytext=(-4, 4), textcoords="offset points",
+                fontsize=9, fontweight="bold", ha="right", va="bottom")
+# one legend for both panels, right above them
+handles = {label: h for ax in fig.axes for h, label in zip(*ax.get_legend_handles_labels())}
+fig.canvas.draw()
+top = max(ax.get_tightbbox().y1 for ax in fig.axes) / fig.bbox.height
+fig.legend(handles.values(), handles.keys(), loc="lower center", bbox_to_anchor=(0.5, top), ncol=5)
+for ext in ("pdf", "png"):
+    fig.savefig(HERE / f"soft_equals_hard.{ext}")
+print("wrote soft_equals_hard.csv, .pdf and .png")

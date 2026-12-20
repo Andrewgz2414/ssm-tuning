@@ -20,7 +20,7 @@ laptop, one loss evaluation takes about 0.15 s on all three datasets and about 0
 | `--start` | | a `_runs.json` whose final parameters are the start point (warm start) |
 | `--datasets` | ckdmip,rfmip,rce | datasets to tune on; `rce` alone is about 7x faster |
 | `--seed` | 0 | seed of multistart and CMA-ES |
-| `--slices` | off | also write 1-D slices of C through the final parameters (for `plot_slices.py`) |
+| `--slices` | off | also write 1-D slices of C through the final parameters (for the `slices` step of the analysis) |
 | `--out` | runs | output folder |
 
 Parameters are ν0, l and log10 κ0 of every triangle (9 for W26, 12 for CP26), searched within the bounds in
@@ -70,20 +70,29 @@ The jobs in `slurm/` run the final round, for any constraint. How to submit them
 
 ## Analysis: `analysis/`
 
-Every script takes a results folder: the shipped ones in `results/`, or your own `runs/`.
+`analyze_runs.py` turns a folder of runs into tables and figures. It takes the shipped folders in `results/` or your own
+`runs/`:
 
-| script | what it does |
-|---|---|
-| `summarize_runs.py DIR` | table of all runs (settings, train/test C_paper, RMSE terms, final ν0) → `DIR/summary.csv`, `summary.md` |
-| `error_metrics.py DIR` | recomputes test errors with other metrics (MAE, bias, median and 95th percentile of the absolute error, error std, skill vs default) → `DIR/error_metrics.csv` |
-| `plot_tradeoff.py DIR --x heating --y flux --metric rmse` | one error term against another over the runs; colour = f1/f0, shape = λ |
-| `plot_vs_ratio.py DIR` | test errors, C_paper and the final CO2 ν0 against f1/f0, a line per λ |
-| `plot_history.py DIR` | best loss so far against the number of evaluations |
-| `plot_slices.py PREFIX` | sensitivity of C to each parameter (needs a run made with `--slices`) |
-| `make_results.sh` | rebuilds every table and figure in `results/` |
+```bash
+python analysis/analyze_runs.py results/ratio_sweep                                   # every step the folder has data for
+python analysis/analyze_runs.py runs --steps summary                                  # only the table of runs
+python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0 --y forcing_co2
+```
 
-Figures are written as PDF and PNG to `DIR/figures/`. They use `paper.mplstyle` and `fig_config.py` (fixed
-colours per entity).
+[analyze_runs.ipynb](../analysis/analyze_runs.ipynb) has the same code as a notebook, with an explanation of every step and how
+to read every figure. Start there if you are new to the results.
+
+| step | what it does | writes |
+|---|---|---|
+| `summary` | table of all runs: settings, train/test C_paper, RMSE terms, final ν0 | `summary.csv`, `summary.md` |
+| `metrics` | recomputes the test errors with other measures: MAE, bias, median and 95th percentile of the absolute error, error std, skill against the default triangles | `error_metrics.csv` |
+| `tradeoff` | one error against another over the runs; colour = f1/f0, shape = λ. Options `--x`, `--y`, `--metric`, `--lam` | `figures/tradeoff_*` |
+| `ratio` | test errors, C_paper and the final CO2 ν0 against f1/f0, a line per λ | `figures/vs_ratio` |
+| `history` | best loss so far against the number of evaluations (needs the evaluation logs) | `figures/history` |
+| `slices` | sensitivity of C to each parameter (needs a run made with `--slices`) | `figures/<tag>_slices`, `<tag>_sensitivity.csv` |
+
+`bash analysis/make_results.sh` rebuilds every table and figure in `results/`. Figures are written as PDF and PNG in the style of
+`paper.mplstyle`.
 
 ## Using the package from Python
 
