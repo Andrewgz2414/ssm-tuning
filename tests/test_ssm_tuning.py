@@ -56,3 +56,13 @@ def test_driver_short_run_improves_on_default(tmp_path):
     assert d["datasets"] == ["rce"]
     assert d["split"]["test_profiles"] == STORED["split"]["test_profiles"]  # the split does not depend on --datasets
     assert d["runs"][-1]["train"]["C"] < d["runs"][0]["train"]["C"]
+
+
+def test_hard_constraint_keeps_published_nu0(tmp_path):
+    # start from a run with nu0 free (CO2 nu0 near 625): hard must still use the published 667 and 1600
+    start = os.path.join(REPO, "results", "ratio_sweep", "W26_multistart_s0_r6.67_lam0_b15000_runs.json")
+    subprocess.run([sys.executable, os.path.join(REPO, "scripts", "run_tuning.py"), "--datasets", "rce", "--budget", "30",
+                    "--constraint", "hard", "--start", start, "--out", str(tmp_path)], check=True, capture_output=True)
+    d = json.load(open(tmp_path / "W26_multistart_s0_r6.67_lam0_fixed-nu0_co2-nu0_h2o-vr_rce_b30_runs.json"))
+    x = dict(zip(d["parameters"], d["x_final"]))
+    assert (d["constraint"], x["nu0_co2"], x["nu0_h2o-vr"]) == ("hard", 667.0, 1600.0)

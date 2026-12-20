@@ -7,3 +7,5 @@ build/
 # your own tuning runs (scripts/run_tuning.py --out default) and logs
 runs/
 logs/
+# per-evaluation logs of the final round (several MB each)
+results/final*/*_evaluations.csv

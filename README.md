@@ -1,17 +1,40 @@
 # ssm-tuning
 
-Tune the triangle parameters of the RTE **simple spectral model (SSM)** for longwave gas optics against
-RTE-RRTMGP, using the cost function of Czarnecki & Brath (2026, Eq. 3), and explore how the choice of loss
-weights changes the result.
+Tuned triangle parameters for the RTE **simple spectral model (SSM)** of longwave gas optics, and the code and runs
+behind them.
 
-The SSM describes absorption by H2O and CO2 with a few "triangles" in log-absorption space. Each triangle has a
-band centre ν0, a width l and a peak strength κ0. This package fits those parameters, with any of six optimizers,
-to RRTMGP fluxes, heating rates and CO2 forcing on three sets of atmospheric profiles (CKDMIP, RFMIP, RCE). It
-also ships the results of about 130 tuning runs, the scripts to analyse them, and a write-up of what they show
-([docs/RESULTS.md](docs/RESULTS.md)).
+The SSM describes absorption by H2O and CO2 with a few "triangles" in log-absorption space. Each has a band centre ν0,
+a width l and a peak strength κ0: κ(ν) = κ0 exp(−|ν − ν0| / l). This package fits them to RTE-RRTMGP fluxes, heating
+rates and CO2 forcing on three sets of atmospheric profiles (CKDMIP, RFMIP, RCE), with the cost function of
+Czarnecki & Brath (2026, Eq. 3).
 
-Everything runs on a laptop: one loss evaluation takes about 0.15 s on all three datasets (about 0.02 s on RCE
-alone), so a quick tune takes seconds and a full one 10-15 minutes.
+## Final triangles
+
+Both published sets were tuned, W26 (Williams 2026) and CP26 (Czarnecki & Pincus 2026), with the band centres of CO2 and
+the H2O vib-rot band held at their published values (bold). ν0 and l are in cm⁻¹, κ0 in m² kg⁻¹; full precision is in
+[`results/final/final_triangles.csv`](results/final/final_triangles.csv).
+
+| set | triangle | ν0 | l | κ0 |
+|---|---|---|---|---|
+| W26 | CO2 | **667** | 12.63 | 85.99 |
+| W26 | H2O rotational | 123.75 | 30.63 | 8889 |
+| W26 | H2O vib-rot | **1600** | 97.80 | 13.74 |
+| CP26 | CO2 | **667.5** | 12.80 | 158.2 |
+| CP26 | H2O rotational | 123.75 | 32.04 | 10000 (upper bound) |
+| CP26 | H2O vib-rot | **1500** | 78.04 | 37.22 |
+| CP26 | H2O continuum | 669.82 | 127.22 | 0.01 (lower bound) |
+
+They halve the cost of the published triangles on profiles that were not used for tuning:
+
+| test cost C_paper | published | final | both ν0 tuned too |
+|---|---|---|---|
+| W26 | 12.70 | **6.52** | 5.78 |
+| CP26 | 13.53 | **6.64** | 5.73 |
+
+![Published and final triangles](results/final/figures/final_triangles.png)
+
+The [worked example](examples/final_parameters/) shows how they were made, how to load them and their caveats. What all
+the runs show is in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Install
 
@@ -38,98 +61,37 @@ pytest
 python -m ssm_tuning.loss                                    # loss of the published triangles on CKDMIP (2 s)
 python scripts/run_tuning.py --datasets rce --budget 200     # a first tune on the small RCE set (about 6 s)
 python scripts/run_tuning.py                                 # W26, paper weights, all data, 5000 evaluations (~12 min)
+python scripts/run_tuning.py --constraint hard               # the same with both ν0 held at their published values
 python analysis/summarize_runs.py runs                       # table of your runs
-python analysis/plot_tradeoff.py results/ratio_sweep --lam 0 # a figure from the shipped results
 ```
 
-Or open [notebooks/quickstart.ipynb](notebooks/quickstart.ipynb), which walks through the loss, a short tune and
-the shipped results, and shows how to score your own triangle parameters.
+These run on a laptop. The larger campaigns, including the final round, ran on a Slurm cluster (job scripts in
+[slurm/](slurm/)). All options, the output files, the analysis scripts and the Python interface are in
+[docs/USAGE.md](docs/USAGE.md).
+
+Examples:
+
+- [`quickstart.ipynb`](examples/quickstart.ipynb): the loss, a short tune and the shipped results, in about a minute.
+- [`final_parameters/`](examples/final_parameters/): worked example, from the choice of constraint to the final triangles.
+- [`soft_equals_hard/`](examples/soft_equals_hard/): proof and a small demonstration that an infinitely strong soft constraint on ν0 is the hard constraint.
 
 ## The loss
 
-For a set of triangle parameters, the SSM and RRTMGP LW_G256 compute, on each profile:
-
-- net longwave flux F (down − up) at every level [W m⁻²]
-- heating rate H from the flux divergence [K day⁻¹]
-- top-of-atmosphere forcing of 8×CO2 [W m⁻²]
-
-The cost is
-
     C = f0 RMSE(F) + f1 RMSE(H) + f2 RMSE(forcing_CO2)
 
-computed on each dataset and averaged over the datasets with equal weight. The paper's weights are
-f0 = 0.15, f1 = f2 = 1. The tuning normalizes them to f0 + f1 + f2 = 1 and sets them with two numbers:
+F is the net longwave flux at every level [W m⁻²], H the heating rate [K day⁻¹] and forcing_CO2 the top-of-atmosphere
+forcing of 8×CO2 [W m⁻²]. The errors are against RRTMGP LW_G256. C is computed on each dataset and averaged over the
+datasets with equal weight.
 
-- `--ratio` = f1/f0, the heating weight over the flux weight (paper: 6.67)
-- `--co2-share` = f2 (paper: 1/2.15 = 0.465)
-
-Only the ratios move the minimum. To compare runs with different weights, use **C_paper**, the cost at the
-paper's weights, which every run stores. Select on training C_paper and report test C_paper.
-
-Optionally, `--nu0-lambda` adds a soft penalty P = λ Σ ((ν0 − ν0_default)/σ)² that keeps the band centres near
-their published values. The optimizer minimizes C + P; C is stored separately.
-
-**Train/test split.** Each dataset is split 50/50 by *profile*, not by column (seed 0). The variants of a profile
-share temperature, H2O and O3, so a column-level split would leak. The profile groups are each CKDMIP evaluation set,
-all RFMIP experiments together, and both RCE variants together. The split is the same for every run and every
-`--datasets` choice.
-
-## Tuning: `scripts/run_tuning.py`
-
-| option | default | meaning |
-|---|---|---|
-| `--set` | W26 | triangle set to start from: W26 (Williams 2026, 3 triangles) or CP26 (Czarnecki & Pincus 2026, 4 triangles) |
-| `--runs` | multistart | comma-separated optimizers: `multistart` (L-BFGS-B from the start point, then from Sobol points until the budget is used), `local` (L-BFGS-B), `cmaes`, `powell`, `direct`, `de_seed<N>` (differential evolution) |
-| `--budget` | 5000 | loss evaluations per optimizer (L-BFGS-B may overshoot by one gradient, about 10) |
-| `--ratio` | 6.667 | f1/f0 |
-| `--co2-share` | 0.465 | f2; 0 leaves the CO2 term out |
-| `--nu0-lambda` | 0 | strength of the ν0 penalty (0 = ν0 free) |
-| `--nu0-sigma` | 36.875 | ν0 shift [cm⁻¹] that costs λ (half the SSM grid spacing) |
-| `--nu0-penalized` | nu0_co2,nu0_h2o-vr | which ν0 the penalty applies to |
-| `--fixed` | | parameters held at their start value, e.g. `nu0_co2` |
-| `--start` | | a `_runs.json` whose final parameters are the start point (warm start) |
-| `--datasets` | ckdmip,rfmip,rce | datasets to tune on; `rce` alone is about 7x faster |
-| `--seed` | 0 | seed of multistart and CMA-ES |
-| `--slices` | off | also write 1-D slices of C through the final parameters (for `plot_slices.py`) |
-| `--out` | runs | output folder |
-
-Parameters are ν0, l and log10 κ0 of every triangle (9 for W26, 12 for CP26), searched within the bounds in
-[src/ssm_tuning/tune.py](src/ssm_tuning/tune.py). Each run writes three files, named by a tag that encodes the
-settings (e.g. `W26_multistart_s0_r6.67_lam0_b5000`):
-
-- `<tag>_runs.json`: settings, split, the default and final parameters, and the training and test scores of every optimizer. Test scores include C, C_paper, the three RMSE terms and C per dataset.
-- `<tag>_evaluations.csv`: one row per loss evaluation, with the run, C + P, C, P, C per dataset and the parameters.
-- `<tag>_slices.csv`: only with `--slices`.
-
-To run several settings at once, start several processes (on a laptop, at most as many as it has performance
-cores) and set `HDF5_USE_FILE_LOCKING=FALSE` so they can read the same files:
-
-```bash
-export HDF5_USE_FILE_LOCKING=FALSE
-for r in 1 6.66667 26.6667; do python scripts/run_tuning.py --ratio $r --budget 2000 & done; wait
-```
-
-## Analysis: `analysis/`
-
-Every script takes a results folder: the shipped ones in `results/`, or your own `runs/`.
-
-| script | what it does |
-|---|---|
-| `summarize_runs.py DIR` | table of all runs (settings, train/test C_paper, RMSE terms, final ν0) → `DIR/summary.csv`, `summary.md` |
-| `error_metrics.py DIR` | recomputes test errors with other metrics (MAE, bias, median and 95th percentile of the absolute error, error std, skill vs default) → `DIR/error_metrics.csv` |
-| `plot_tradeoff.py DIR --x heating --y flux --metric rmse` | one error term against another over the runs; colour = f1/f0, shape = λ |
-| `plot_vs_ratio.py DIR` | test errors, C_paper and the final CO2 ν0 against f1/f0, a line per λ |
-| `plot_history.py DIR` | best loss so far against the number of evaluations |
-| `plot_slices.py PREFIX` | sensitivity of C to each parameter (needs a run made with `--slices`) |
-| `make_results.sh` | rebuilds every table and figure in `results/` |
-
-Figures are written as PDF and PNG to `DIR/figures/`. They use `paper.mplstyle` and `fig_config.py` (fixed
-colours per entity).
+The paper's weights are f0 = 0.15, f1 = f2 = 1, and the cost at these weights is called **C_paper**. Half of the profiles
+of each dataset are used for tuning and half for testing. Runs are selected on training C_paper and reported by test
+C_paper. [docs/USAGE.md](docs/USAGE.md#weights) explains how to change the weights.
 
 ## Shipped results: `results/`
 
 | folder | runs | what varies | evaluations | where |
 |---|---|---|---|---|
+| `final/` | 10 | **final triangles**: 2 sets × 5 seeds, CO2 and H2O vib-rot ν0 fixed, paper weights | 15 000 | Ginsburg, Dec 2026 |
 | `ratio_sweep/` | 64 | 2 sets × f1/f0 ∈ {0.5 … 53.3} × λ ∈ {0, 0.1, 0.3, 1}; CO2 share 0.465 | 15 000 | Columbia Ginsburg cluster, Nov 2026 |
 | `weight_grid/` | 30 | 2 sets × raw f0 ∈ {0.05, 0.15, 0.5} × f1 ∈ {0.25 … 4}, f2 = 1 | 5 000 | Ginsburg, Nov 2026 |
 | `optimizers/` | 12 | 2 sets × optimizer (multistart, local, Powell, CMA-ES × 3 seeds) at the paper weights | 5 000 | laptop, Oct 2026 |
@@ -149,29 +111,12 @@ their `runs.json` stores the raw weights; the analysis scripts read both. What t
 src/ssm_tuning/      the package: loss.py (states, radiative quantities, cost), tune.py (bounds, mapping, multi-dataset loss)
   data/              CKDMIP, RFMIP and RCE state files from rte-examples (2.7 MB)
 scripts/             run_tuning.py, the tuning driver
-analysis/            summary, error-metric and plot scripts, figure style (paper.mplstyle, helpers.py, fig_config.py)
-notebooks/           quickstart.ipynb
-results/             shipped runs of five campaigns, with summaries and figures
-docs/RESULTS.md      what the results show
+slurm/               Slurm jobs of the final round (Columbia Ginsburg)
+examples/            quickstart notebook, worked example of the final triangles, soft = hard constraint proof
+analysis/            summary, error-metric and plot scripts, figure style
+results/             shipped runs of six campaigns, with summaries and figures; the final triangles are in final/
+docs/                RESULTS.md (what the runs show), USAGE.md (options, outputs, Python interface)
 tests/               regression tests against a stored run (pytest)
-```
-
-## Using the package from Python
-
-```python
-import numpy as np
-from pyrte_rrtmgp.rrtmgp import GasOptics
-from pyrte_rrtmgp.rrtmgp.data_files import GasOpticsFiles
-from ssm_tuning.loss import load_states, radiative_quantities, ssm_loss
-from ssm_tuning.tune import BASES, to_triangles
-
-atm = load_states()                                   # CKDMIP, 400 columns (or load_states(path) for another file)
-ref = radiative_quantities(GasOptics(gas_optics_file=GasOpticsFiles.LW_G256), atm)
-C, terms = ssm_loss(BASES["W26"], atm, ref)           # 12.13 and its RMSE terms
-
-# parameter vector: [nu0, l, log10 kappa0] per triangle (W26: co2, h2o-rot, h2o-vr)
-x = [661.0, 12.0, np.log10(110.0), 0.0, 64.0, np.log10(282.0), 1600.0, 52.0, np.log10(24.0)]
-C_new, _ = ssm_loss(to_triangles(np.array(x), BASES["W26"]), atm, ref)
 ```
 
 ## Things to know
@@ -189,3 +134,9 @@ C_new, _ = ssm_loss(to_triangles(np.array(x), BASES["W26"]), atm, ref)
 - Czarnecki and Pincus (2026): the CP26 triangles, as packaged in pyRTE-RRTMGP's `pyrte_rrtmgp.ssm`.
 - Atmospheric profiles: [rte-examples](https://github.com/earth-system-radiation/rte-examples) homogenized CKDMIP, RFMIP and RCE states (`src/ssm_tuning/data/`).
 - [pyRTE-RRTMGP](https://github.com/earth-system-radiation/pyRTE-RRTMGP) and RTE-RRTMGP.
+
+## Licence
+
+The code and the tuning results are under the [BSD 3-Clause licence](LICENSE), the same as pyRTE-RRTMGP. It does not cover
+the atmospheric state files in `src/ssm_tuning/data/`, which come from rte-examples. To cite this work, use
+[CITATION.cff](CITATION.cff).

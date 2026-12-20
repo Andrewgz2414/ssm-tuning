@@ -3,14 +3,17 @@
 The optimizer minimizes C + P on the training profiles:
   C = f0 RMSE(flux) + f1 RMSE(heating) + f2 RMSE(8xCO2 TOA forcing), averaged over the datasets,
       with f0 + f1 + f2 = 1 set by --ratio (f1/f0) and --co2-share (f2)
-  P = lambda * sum(((nu0 - default nu0) / sigma)^2) over --nu0-penalized, a soft pull of the band
+  P = lambda * sum(((nu0 - default nu0) / sigma)^2) over --nu0-constrained, a soft pull of the band
       centres towards the published values (lambda 0 = nu0 free)
+--constraint chooses what happens to those band centres: free (P = 0), soft (P as above) or hard (held exactly at
+the published values, not tuned). Hard is the limit of soft for lambda -> infinity, see examples/soft_equals_hard/.
 and then scores the best parameters on the held-out test profiles.
 
 Examples (from the repository root):
   python scripts/run_tuning.py                                   # W26, paper weights, multistart, 5000 evaluations
   python scripts/run_tuning.py --datasets rce --budget 200       # a quick look, about a minute
-  python scripts/run_tuning.py --set CP26 --ratio 2 --nu0-lambda 0.1
+  python scripts/run_tuning.py --constraint hard                 # CO2 and H2O vib-rot nu0 fixed
+  python scripts/run_tuning.py --constraint soft --nu0-lambda 0.1
   python scripts/run_tuning.py --runs multistart,cmaes,powell    # compare optimizers in one call
 
 Output in --out (default runs/), file names <tag>_*, where the tag encodes the settings:
@@ -54,10 +57,15 @@ parser.add_argument("--ratio", type=float, default=PAPER_RATIO,
 parser.add_argument("--co2-share", type=float, default=PAPER_CO2_SHARE,
                     help=f"f2, the CO2 forcing weight; f0 + f1 + f2 = 1 (default the paper's {PAPER_CO2_SHARE:.4g}; "
                          "0 leaves the CO2 term out)")
-parser.add_argument("--nu0-lambda", type=float, default=0.0, help="strength of the nu0 penalty (default 0 = nu0 free)")
+parser.add_argument("--constraint", choices=["free", "soft", "hard"], default=None,
+                    help="how --nu0-constrained is treated: free, soft (penalty --nu0-lambda) or hard (held at the "
+                         "published values); default: soft if --nu0-lambda > 0, else free")
+parser.add_argument("--nu0-lambda", type=float, default=None,
+                    help="strength of the soft nu0 penalty (default 0.1 with --constraint soft, else 0)")
 parser.add_argument("--nu0-sigma", type=float, default=NU0_GRID_SPACING / 2,
                     help=f"nu0 shift [cm-1] that costs lambda (default {NU0_GRID_SPACING / 2:g}, half the grid spacing)")
-parser.add_argument("--nu0-penalized", default="nu0_co2,nu0_h2o-vr", help="nu0 parameters with the penalty")
+parser.add_argument("--nu0-constrained", "--nu0-penalized", default="nu0_co2,nu0_h2o-vr",
+                    help="nu0 parameters the soft or hard constraint applies to (default nu0_co2,nu0_h2o-vr)")
 parser.add_argument("--fixed", default="", help="comma-separated parameters held at their start value, e.g. nu0_co2")
 parser.add_argument("--start", default=None, help="a _runs.json whose final parameters are the start point")
 parser.add_argument("--datasets", default=",".join(DATASETS),
@@ -71,11 +79,17 @@ args = parser.parse_args()
 name, seed, budget, start = args.set, args.seed, args.budget, args.start
 runs = [r.strip() for r in args.runs.split(",") if r.strip()]
 fixed = [p.strip() for p in args.fixed.split(",") if p.strip()]
-nu0_penalized = [p.strip() for p in args.nu0_penalized.split(",") if p.strip()]
+nu0_constrained = [p.strip() for p in args.nu0_constrained.split(",") if p.strip()]
 datasets = [s.strip() for s in args.datasets.split(",") if s.strip()]
 if any(s not in DATASETS for s in datasets):
     raise ValueError(f"--datasets must name datasets of {list(DATASETS)}")
-ratio, co2_share, nu0_lambda, nu0_sigma = args.ratio, args.co2_share, args.nu0_lambda, args.nu0_sigma
+ratio, co2_share, nu0_sigma = args.ratio, args.co2_share, args.nu0_sigma
+constraint = args.constraint or ("soft" if args.nu0_lambda else "free")
+nu0_lambda = args.nu0_lambda if args.nu0_lambda is not None else (0.1 if constraint == "soft" else 0.0)
+if (constraint == "soft") != (nu0_lambda > 0):
+    raise ValueError(f"--constraint {constraint} does not go with --nu0-lambda {nu0_lambda:g} (only soft uses lambda > 0)")
+if constraint == "hard":
+    fixed += [p for p in nu0_constrained if p not in fixed]
 # weights normalized to f0 + f1 + f2 = 1, so C is a weighted average of the RMSE terms and only the ratios move the minimum
 f0 = (1 - co2_share) / (1 + ratio)
 f1 = (1 - co2_share) * ratio / (1 + ratio)
@@ -87,7 +101,11 @@ tag = (name if len(runs) > 1 else f"{name}_{runs[0]}_s{seed}") + f"_r{ratio:.3g}
     + ("_" + "-".join(datasets) if datasets != list(DATASETS) else "") + f"_b{budget}"
 print(f"{tag}: methods {runs}, budget {budget}, datasets {datasets}, output {args.out}", flush=True)
 print(f"Weights: ratio f1/f0 = {ratio:g}, f0 = {f0:.4f}, f1 = {f1:.4f}, f2 (CO2) = {f2:.4f}", flush=True)
-print(f"nu0 penalty: lambda = {nu0_lambda:g}, sigma = {nu0_sigma:g} cm-1 on {', '.join(nu0_penalized)}", flush=True)
+print(f"nu0 constraint: {constraint}" + (f" on {', '.join(nu0_constrained)}" if constraint != "free" else "")
+      + (f", lambda = {nu0_lambda:g}, sigma = {nu0_sigma:g} cm-1" if constraint == "soft" else ""), flush=True)
+if nu0_lambda > 100:
+    print("WARNING: with lambda > 100 the penalty is so stiff that the optimizers can stall far from the minimum; "
+          "use --constraint hard, its limit", flush=True)
 
 # --- reference: RRTMGP LW_G256, by path once its data archive is unpacked (downloaded on first use)
 if os.path.isfile(RRTMGP_FILE):
@@ -125,9 +143,10 @@ bounds = [b for t in tags for b in (NU0_BOUNDS[t], L_BOUNDS[t], LOG_KAPPA0_BOUND
 names = [f"{p}_{t}" for t in tags for p in ("nu0", "l", "log10_kappa0")]
 if any(p not in names for p in fixed):
     raise ValueError(f"--fixed must name parameters of {names}")
-if any(p not in names or not p.startswith("nu0_") for p in nu0_penalized):
-    raise ValueError(f"--nu0-penalized must name nu0 parameters of {names}")
-pen_idx = [names.index(p) for p in nu0_penalized]  # positions in x of the penalized nu0
+if any(p not in names or not p.startswith("nu0_") for p in nu0_constrained):
+    raise ValueError(f"--nu0-constrained must name nu0 parameters of {names}")
+pen_idx = [names.index(p) for p in nu0_constrained]  # positions in x of the constrained nu0
+hard_idx = pen_idx if constraint == "hard" else []
 free = np.array([p not in fixed for p in names])
 lo, hi = np.array(bounds).T
 n, n_opt = len(x0), int(free.sum())
@@ -145,6 +164,7 @@ def objective(v, run):
     u = u0.copy()
     u[free] = v
     x = lo + np.clip(u, 0.0, 1.0) * (hi - lo)
+    x[hard_idx] = x0[hard_idx]  # exactly the published nu0, whatever --start holds
     e = evaluate(to_triangles(x, base), train, ref_train, weights)
     pen = nu0_lambda * sum(((x[j] - x0[j]) / nu0_sigma) ** 2 for j in pen_idx)
     log.append([run, e["C"] + pen, e["C"], pen, *[e[f"C_{s}"] for s in datasets], *x])
@@ -204,7 +224,8 @@ final = min(records[1:], key=lambda r: r["train"]["C"] + r["penalty"])
 ref_test = {s: radiative_quantities(rrtmgp, test[s]) for s in datasets}
 result = {
     "set": name, "ratio": ratio, "co2_share": co2_share, "f1": f1, "weights": weights,
-    "nu0_penalty": {"lambda": nu0_lambda, "sigma": nu0_sigma, "parameters": nu0_penalized,
+    "constraint": constraint,
+    "nu0_penalty": {"lambda": nu0_lambda, "sigma": nu0_sigma, "parameters": nu0_constrained,
                     "reference": [float(x0[j]) for j in pen_idx], "final": final["penalty"]},
     "budget": budget, "start": start, "fixed": fixed, "datasets": datasets,
     "parameters": names, "bounds": bounds, "final_run": final["run"], "x_final": final["x"],

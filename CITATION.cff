@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "ssm-tuning: tuned triangle parameters for the RTE simple spectral model"
+message: "If you use this software or its triangle parameters, please cite it using the metadata from this file."
+type: software
+authors:
+  - alias: Andrewgz2414
+repository-code: "https://github.com/Andrewgz2414/ssm-tuning"
+license: BSD-3-Clause
+abstract: >-
+  Tunes the triangle parameters of the RTE simple spectral model (SSM) for longwave gas optics against RTE-RRTMGP
+  with the cost function of Czarnecki and Brath (2026), and ships the tuning runs and the final triangles.
+references:
+  - type: article
+    authors:
+      - family-names: Czarnecki
+        given-names: P.
+      - family-names: Brath
+        given-names: M.
+    title: "Data-Driven Quadrature for Longwave and Shortwave Absorption by Major Greenhouse Gases"
+    year: 2026
+    journal: EGUsphere
+    notes: "egusphere-2026-2096, source of the cost function (Eq. 3)"

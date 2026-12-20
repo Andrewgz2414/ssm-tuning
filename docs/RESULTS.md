@@ -1,8 +1,8 @@
 # What the tuning runs show
 
-This summarizes the ~130 runs in [`results/`](../results). The tables and figures come from the shipped files and
-can be rebuilt with `bash analysis/make_results.sh` (tables in `results/*/summary.md`, figures in
-`results/*/figures/`). Statements marked † come from earlier analyses or full evaluation logs that are not shipped,
+This summarizes the ~140 runs in [`results/`](../results). The tables and figures come from the shipped files and
+can be rebuilt with `bash analysis/make_results.sh` (tables in `results/*/summary.md` and
+`results/final/final_parameters.md`, figures in `results/*/figures/`). Statements marked † come from earlier analyses or full evaluation logs that are not shipped,
 so they cannot be rebuilt from this repository.
 
 Setup, as in the [README](../README.md#the-loss): SSM triangles tuned against RRTMGP LW_G256 on CKDMIP, RFMIP and RCE,
@@ -79,6 +79,20 @@ the same answers: the penalty acts as a basin selector. The cost of staying in t
 
 With the penalty, C_paper is flat (≈ 5.91-5.94 on the test set) for f1/f0 from 2 to 26.7, and the paper's
 ratio 6.67 sits in that flat bottom.
+
+**Final triangles (`final/`): hard constraint on both ν0.** The final round holds the CO2 and the H2O vib-rot ν0 at their
+published values (paper weights, 5 seeds per set, 15 000 evaluations each):
+
+| set | train C_paper | test C_paper | test flux | test heating | test CO2 forcing | published, test C_paper |
+|---|---|---|---|---|---|---|
+| W26 | 6.427 | 6.522 | 5.70 | 3.848 | 1.820 | 12.704 |
+| CP26 | 6.532 | 6.642 | 5.13 | 3.979 | 1.893 | 13.533 |
+
+Training C_paper is 10 % (W26) and 12 % (CP26) above the best free run at these weights. Fixing the H2O vib-rot ν0 on top of
+the CO2 ν0 costs only 0.2-0.3 %. Three of five W26 seeds and all five CP26 seeds agree within 0.05 %; the other two W26
+seeds stop in a minimum 1.2 % higher. The parameters and how they were made are in
+[examples/final_parameters/](../examples/final_parameters/). Hard is the limit of the soft penalty for λ → ∞
+([proof](../examples/soft_equals_hard/)).
 
 ## 5. Beyond RMSE (`ratio_sweep/error_metrics.csv`, λ = 0)
 
