@@ -30,16 +30,16 @@ For each $\lambda\gt 0$, choose any global minimizer $x_\lambda=(\nu_\lambda,y_\
 $$
 F_\lambda(x)=C(x)+\lambda D(x),\qquad
 D(x)=\frac{\lVert \nu-\nu^\star\rVert_2^2}{\sigma^2},\qquad
-x_\lambda\in\operatorname*{argmin}_{x\in X} F_\lambda(x).
+F_\lambda(x_\lambda)=\min_{x\in X}F_\lambda(x).
 $$
 
 Both minima exist by continuity and compactness. Write
-$\operatorname{dist}(x,S)=\min_{s\in S}\lVert x-s\rVert_2$ for the distance to the compact set $S$.
+$\mathrm{dist}(x,S)=\min_{s\in S}\lVert x-s\rVert_2$ for the distance to the compact set $S$.
 
 **Theorem.** For every such choice of $x_\lambda$, as $\lambda\to\infty$,
 
 $$
-\operatorname{dist}(x_\lambda,S)\to 0,\qquad
+\mathrm{dist}(x_\lambda,S)\to 0,\qquad
 C(x_\lambda)\to C_{\mathrm{hard}},\qquad
 F_\lambda(x_\lambda)\to C_{\mathrm{hard}}.
 $$
@@ -51,7 +51,7 @@ the free parameters $y_\lambda$ need not converge to a single point. The loss ne
 
 $$
 C(x_\lambda)+\lambda D(x_\lambda)
-=F_\lambda(x_\lambda)\le F_\lambda(x_h)=C_{\mathrm{hard}}. \tag{1}
+=F_\lambda(x_\lambda)\le F_\lambda(x_h)=C_{\mathrm{hard}}. \qquad (1)
 $$
 
 Let $r_\lambda=\lVert\nu_\lambda-\nu^\star\rVert_2$. Since $C\ge 0$, (1) implies
@@ -60,7 +60,7 @@ $$
 |\nu_{\lambda,i}-\nu_i^\star|
 \le r_\lambda
 \le \sigma\sqrt{\frac{C_{\mathrm{hard}}}{\lambda}}
-\longrightarrow 0,\qquad i=1,2. \tag{2}
+\longrightarrow 0,\qquad i=1,2. \qquad (2)
 $$
 
 **2. Recover the hard minimum.** Holding $y_\lambda$ fixed, reset the two centres to obtain
@@ -69,7 +69,7 @@ $\widehat x_\lambda=(\nu^\star,y_\lambda)\in H$. By (1) and the definition of $C
 $$
 0\le \lambda D(x_\lambda)
 \le C_{\mathrm{hard}}-C(x_\lambda)
-\le C(\widehat x_\lambda)-C(x_\lambda). \tag{3}
+\le C(\widehat x_\lambda)-C(x_\lambda). \qquad (3)
 $$
 
 The last difference tends to zero because $C$ is uniformly continuous on the compact set $X$ and
@@ -77,7 +77,7 @@ $\lVert \widehat x_\lambda-x_\lambda\rVert_2=r_\lambda\to 0$. Hence $C(x_\lambda
 and $\lambda D(x_\lambda)\to 0$, so $F_\lambda(x_\lambda)\to C_{\mathrm{hard}}$ as well.
 
 **3. Identify the limiting solutions.** Suppose there exist $\varepsilon\gt 0$ and $\lambda_n\to\infty$
-with $\operatorname{dist}(x_{\lambda_n},S)\ge\varepsilon$. By compactness, a subsequence
+with $\mathrm{dist}(x_{\lambda_n},S)\ge\varepsilon$. By compactness, a subsequence
 $x_{\lambda_{n_k}}$ converges to some $\bar x\in X$. By (2), $\bar x\in H$, and by continuity,
 
 $$
@@ -87,7 +87,7 @@ $$
 Thus $\bar x\in S$, contradicting
 
 $$
-0\lt \varepsilon\le\operatorname{dist}(x_{\lambda_{n_k}},S)
+0\lt \varepsilon\le\mathrm{dist}(x_{\lambda_{n_k}},S)
 \le\lVert x_{\lambda_{n_k}}-\bar x\rVert_2\longrightarrow 0.
 $$
 
