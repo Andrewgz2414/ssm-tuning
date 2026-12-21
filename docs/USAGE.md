@@ -20,17 +20,15 @@ laptop, one loss evaluation takes about 0.15 s on all three datasets and about 0
 | `--start` | | a `_runs.json` whose final parameters are the start point (warm start) |
 | `--datasets` | ckdmip,rfmip,rce | datasets to tune on; `rce` alone is about 7x faster |
 | `--seed` | 0 | seed of multistart and CMA-ES |
-| `--slices` | off | also write 1-D slices of C through the final parameters (for the `slices` step of the analysis) |
 | `--data-dir` | package data | folder with the state files |
 | `--out` | runs | output folder |
 
 Parameters are ν0, l and log10 κ0 of every triangle (9 for W26, 12 for CP26), searched within the bounds in
-[src/ssm_tuning/tune.py](../src/ssm_tuning/tune.py). Each run writes three files, named by a tag that encodes the
+[src/ssm_tuning/tune.py](../src/ssm_tuning/tune.py). Each run writes two files, named by a tag that encodes the
 settings (e.g. `W26_multistart_s0_r6.67_lam0_b5000`):
 
 - `<tag>_runs.json`: settings, split, the default and final parameters, and the training and test scores of every optimizer. Test scores include C, C_paper, the three RMSE terms and C per dataset.
 - `<tag>_evaluations.csv`: one row per loss evaluation, with the run, C + P, C, P, C per dataset and the parameters.
-- `<tag>_slices.csv`: only with `--slices`.
 
 To run several settings at once, start several processes (on a laptop, at most as many as it has performance
 cores) and set `HDF5_USE_FILE_LOCKING=FALSE` so they can read the same files:
@@ -52,7 +50,7 @@ weights, which every run stores.
 
 ### Constraint on the band centres
 
-`--constraint` sets what happens to the CO2 and H2O vib-rot band centres: `free` tunes them, `hard` holds them at
+`--constraint` sets the treatment of the CO2 and H2O vib-rot band centres: `free` tunes them, `hard` holds them at
 their published values, and `soft` adds a penalty P = λ Σ ((ν0 − ν0_default)/σ)² that keeps them close. With `soft` the
 optimizer minimizes C + P; C is stored separately. Hard is the limit of soft for λ → ∞
 ([examples/soft_equals_hard/](../examples/soft_equals_hard/)).
@@ -67,7 +65,7 @@ all RFMIP experiments together, and both RCE variants together. The split is the
 ### On a Slurm cluster
 
 The jobs in `slurm/` run the final round, for any constraint. The
-[worked example](../examples/final_parameters/README.md) shows how to submit them.
+[worked example](../examples/final_parameters/README.md) gives the commands.
 
 ## Analysis: `analysis/`
 

@@ -14,7 +14,7 @@ in every case.
 | `soft` | can move, at a cost of λ Σ ((ν0 − published)/σ)² | already in `results/ratio_sweep/` for λ = 0.1, 0.3, 1 |
 | `hard` | held at the published values (W26 667 and 1600, CP26 667.5 and 1500) | **this example** |
 
-The final parameters use **hard**, for the reasons in the [README](../../README.md#why-the-band-centres-are-fixed).
+The final parameters use **hard**, for the reasons in the [README](../../README.md#fixed-band-centres).
 The free and soft results are reused, so only the hard runs are submitted. A soft constraint with λ → ∞ is the hard
 one ([proof](../soft_equals_hard/)).
 

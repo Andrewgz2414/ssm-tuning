@@ -37,7 +37,7 @@ Solid lines are the final triangles, dashed lines the published ones. The H2O ro
 becomes 30 to 60 times stronger and about half as wide, with ν0 on the spectral grid point at 123.75 cm⁻¹. The CP26
 continuum becomes 10 times weaker.
 
-### Where the errors are
+### Errors by pressure level
 
 ![Error at each pressure level](results/final/figures/final_errors.png)
 
@@ -55,23 +55,22 @@ for the published (orange) and the final (blue) triangles. The surface is at the
 
 The numbers for each pressure band are in [`results/final/final_parameters.md`](results/final/final_parameters.md).
 
-### Why the band centres are fixed
+### Fixed band centres
 
 With every band centre free, the test cost is 11–14 % lower (table above). The final triangles still hold two band
 centres fixed:
 
 - **A free CO2 ν0 follows the spectral grid, not CO2.** The SSM computes absorption only every 73.75 cm⁻¹, at 640 and
-  713.75 cm⁻¹ near the CO2 band. The CO2 triangle is much narrower (l ≈ 12 cm⁻¹), so the loss depends mostly on where
-  ν0 sits between two grid points. Free runs put CO2 ν0 near 625, 661, 699 or 730 cm⁻¹. The CO2 band itself is centred
+  713.75 cm⁻¹ near the CO2 band. The CO2 triangle is much narrower (l ≈ 12 cm⁻¹), so the loss depends mostly on the
+  position of ν0 between two grid points. Free runs put CO2 ν0 near 625, 661, 699 or 730 cm⁻¹. The CO2 band itself is centred
   at 667 cm⁻¹.
-- **The free result is unstable.** Which of these values a run finds changes with the seed, the weights and the number of
-  evaluations.
+- **The free result is unstable.** The value a run finds changes with the seed, the weights and the number of evaluations.
 - **The fixed result is stable.** Three of five W26 seeds and all five CP26 seeds reach the same minimum, within 0.05 %.
 
 Fixing the band centres costs mostly CO2 forcing accuracy: its test RMSE is 1.8–1.9 W m⁻² instead of 1.1.
 Fixing the H2O vib-rot ν0 on top of the CO2 ν0 adds only 0.2–0.3 % to the cost.
 
-The [worked example](examples/final_parameters/) shows how the final triangles are made and how to load them.
+The [worked example](examples/final_parameters/) gives the steps to make the final triangles and the code to load them.
 [docs/RESULTS.md](docs/RESULTS.md) summarizes all runs.
 
 ## Install
@@ -110,7 +109,7 @@ Examples:
 
 - [`quickstart.ipynb`](examples/quickstart.ipynb): the loss, a short tune and the shipped results, in about a minute.
 - [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): every table and figure of the ratio sweep, explained step by step.
-- [`final_parameters/`](examples/final_parameters/): how the final triangles are made, from the choice of constraint to the figures above.
+- [`final_parameters/`](examples/final_parameters/): every step behind the final triangles, from the choice of constraint to the figures above.
 - [`soft_equals_hard/`](examples/soft_equals_hard/): proof and demonstration that an infinitely strong soft constraint on ν0 is the hard constraint.
 
 ## The loss
@@ -123,11 +122,11 @@ datasets with equal weight.
 
 The paper's weights are f0 = 0.15, f1 = f2 = 1, and the cost at these weights is **C_paper**. Half of the profiles
 of each dataset are used for tuning and half for testing. Runs are chosen by training C_paper and reported by test
-C_paper. [docs/USAGE.md](docs/USAGE.md#weights) explains how to change the weights.
+C_paper. [docs/USAGE.md](docs/USAGE.md#weights) lists the options for other weights.
 
 ## Results: `results/`
 
-| folder | runs | what varies | evaluations | where |
+| folder | runs | settings | evaluations | machine and date |
 |---|---|---|---|---|
 | `final/` | 10 | **final triangles**: 2 sets × 5 seeds, CO2 and H2O vib-rot ν0 fixed, paper weights | 15 000 | Ginsburg, Dec 2026 |
 | `ratio_sweep/` | 64 | 2 sets × f1/f0 ∈ {0.5 … 53.3} × λ ∈ {0, 0.1, 0.3, 1}; CO2 share 0.465 | 15 000 | Ginsburg, Nov 2026 |
@@ -138,9 +137,8 @@ C_paper. [docs/USAGE.md](docs/USAGE.md#weights) explains how to change the weigh
 
 Ginsburg is Columbia's Slurm cluster. All runs use multistart L-BFGS-B from the published triangles unless the folder
 says otherwise, the same 50/50 split and the same pyRTE-RRTMGP commit. Each folder has a `summary.md` table of its
-runs. The per-evaluation logs are left out to keep the repository small, except for the two paper-weight runs of
-`ratio_sweep/`. `bash analysis/make_results.sh` rebuilds every table and figure from the shipped
-files.
+runs. The per-evaluation logs are left out to keep the repository small. `bash analysis/make_results.sh` rebuilds every
+table and figure from the shipped files.
 
 ## Repository layout
 
@@ -152,7 +150,7 @@ slurm/               Slurm jobs of the final round (Columbia Ginsburg)
 examples/            quickstart notebook, worked example of the final triangles, soft = hard proof
 analysis/            analyze_runs.py (tables and figures of any folder of runs), the same as a notebook, figure style
 results/             the shipped runs of six campaigns; the final triangles are in final/
-docs/                RESULTS.md (what the runs show), USAGE.md (options, outputs, Python interface)
+docs/                RESULTS.md (findings), USAGE.md (options, outputs, Python interface)
 tests/               regression tests against a stored run (pytest)
 ```
 
@@ -164,8 +162,6 @@ tests/               regression tests against a stored run (pytest)
   because it links against that library.
 - **Runs are not bit-for-bit reproducible across machines.** L-BFGS-B uses finite-difference gradients, so differences
   in the last digit grow along the path. Scoring stored parameters does reproduce: `pytest` checks this to 1e-9.
-- **5000 evaluations are not always enough.** In the ratio sweep, 10 of 64 runs still improved by more than 0.1 % after
-  10 000 evaluations.
 - **Two CP26 κ0 values end at a search bound.** The H2O rotational κ0 is at the upper bound of 10⁴ m² kg⁻¹. Past
   the bound the test cost falls by 0.3 % at most, so the bound changes little. The H2O continuum κ0 is at the lower
   bound of 0.01 m² kg⁻¹, 10 times below the published value. Past this bound the cost rises, so the continuum is

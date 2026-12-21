@@ -1,17 +1,15 @@
 """Analyse finished SSM tuning runs: tables and figures, all in this one script.
 
 scripts/run_tuning.py tunes the triangle parameters and writes one <tag>_runs.json per run. This script does no tuning.
-It reads every run in a folder DIR and works through six steps. The notebook analyze_runs.ipynb has the same code, one
+It reads every run in a folder DIR and works through four steps. The notebook analyze_runs.ipynb has the same code, one
 step per section, with the figures shown in place.
 
-  step      what it shows                                                files written to DIR
+  step      content                                                      files written to DIR
   --------  -----------------------------------------------------------  ---------------------------------------------
   summary   every run with its settings and scores, best first           summary.csv, summary.md
   metrics   the test errors by other measures than the RMSE              error_metrics.csv
   tradeoff  one test error against another, one dot per run             figures/tradeoff_<metric>_<y>_vs_<x>[_lam<lam>]
   ratio     the test errors and CO2 ν0 against the weight ratio f1/f0    figures/vs_ratio
-  history   the best loss so far against the number of evaluations      figures/history
-  slices    the loss around the tuned value of each parameter            figures/<tag>_slices, <tag>_sensitivity.csv
 
 Every figure is written as .pdf and .png.
 
@@ -21,11 +19,9 @@ USAGE (from the repository root)
   python analysis/analyze_runs.py results/ratio_sweep --steps summary,tradeoff --lam 0  two steps, only runs with λ = 0
   python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --metric mae     another error measure
 
-WHAT A STEP NEEDS IN DIR
+INPUT FILES IN DIR
   all steps  <tag>_runs.json, written by every tuning run
   metrics    also the ssm_tuning package and pyRTE-RRTMGP, because it recomputes the radiation (about 0.2 s per run)
-  history    also <tag>_evaluations.csv or .csv.gz, the log of every loss evaluation
-  slices     also <tag>_evaluations.csv and <tag>_slices.csv, which needs a run made with  run_tuning.py --slices
 
 WORDS USED BELOW
   triangle set        W26 (3 triangles) or CP26 (4 triangles), the published sets the tuning starts from
@@ -43,7 +39,6 @@ WORDS USED BELOW
 import argparse
 import csv
 import glob
-import gzip
 import json
 import os
 from collections import Counter
@@ -59,7 +54,7 @@ from matplotlib.ticker import MaxNLocator
 # %% Settings, from the command line
 QUANTITIES = ["flux", "heating", "forcing_co2"]  # the three terms of the loss
 METRICS = ["rmse", "mae", "bias", "p50", "p95", "std", "skill_mse", "skill_mae"]  # explained in step 2
-ALL_STEPS = ["summary", "metrics", "tradeoff", "ratio", "history", "slices"]
+ALL_STEPS = ["summary", "metrics", "tradeoff", "ratio"]
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("folder", help="folder with *_runs.json files, e.g. results/ratio_sweep or runs")
@@ -126,10 +121,7 @@ for path in sorted(glob.glob(str(FOLDER / "*_runs.json"))):
 if not runs:
     raise SystemExit(f"{FOLDER}: no *_runs.json files")
 
-# optional inputs of the last two steps
-logs = sorted(glob.glob(str(FOLDER / "*_evaluations.csv")) + glob.glob(str(FOLDER / "*_evaluations.csv.gz")))
-slice_files = sorted(glob.glob(str(FOLDER / "*_slices.csv")))
-print(f"{FOLDER}: {len(runs)} runs, {len(logs)} evaluation logs, {len(slice_files)} slice files")
+print(f"{FOLDER}: {len(runs)} runs")
 
 # %% Leave out the steps this folder has no data for (an error if the step was asked for with --steps)
 missing = {}
@@ -137,10 +129,6 @@ if any(r["test_profiles"] != runs[0]["test_profiles"] or r["datasets"] != runs[0
     missing["metrics"] = "the runs use different datasets or test profiles; put them in separate folders"
 if len({round(r["ratio"], 3) for r in runs}) < 2:
     missing["ratio"] = "all runs have the same f1/f0"
-if not logs:
-    missing["history"] = "no *_evaluations.csv"
-if not slice_files:
-    missing["slices"] = "no *_slices.csv; rerun the tuning with --slices"
 for step in [s for s in steps if s in missing]:
     if args.steps:
         raise SystemExit(f"cannot do step {step}: {missing[step]}")
@@ -191,7 +179,7 @@ if "summary" in steps:
 # %% STEP 2 - metrics: test errors by other measures than the RMSE
 # The tuning minimizes RMSEs, which large errors dominate. This step recomputes the radiation with the default and the
 # tuned triangles on the test profiles, takes the error err = SSM - RRTMGP and measures it in eight ways:
-#   rmse       sqrt(mean(err^2)), what the loss uses. It must match the value stored in the run, or the script stops
+#   rmse       sqrt(mean(err^2)), the measure in the loss. It must match the value stored in the run, or the script stops
 #   mae        mean(|err|), less sensitive to a few large errors
 #   bias       mean(err). All three quantities are negative on average, so: net flux (down - up) bias below 0 = net
 #              upward flux too large; heating bias above 0 = too little cooling; forcing bias above 0 = too weak
@@ -270,12 +258,12 @@ if "metrics" in steps:
     print(f"wrote {FOLDER}/error_metrics.csv ({len(metric_rows)} rows)")
 
 # %% STEP 3 - tradeoff: one test error against another
-# One panel per triangle set, one marker per run. How to read it:
+# One panel per triangle set, one marker per run. Legend:
 #   colour      f1/f0: light = weighted to the flux, dark = weighted to heating
 #   black ring  the paper's weights (0.15, 1, 1)
 #   shape       λ, the strength of the soft ν0 constraint (only if the runs have several)
 # Points from the upper left to the lower right = a trade-off. The correlation r is printed: close to -1 = lowering one
-# error raises the other. X, Y, METRIC and LAM choose the two errors, the error measure and the runs.
+# error raises the other. X, Y, METRIC and LAM set the two errors, the error measure and the runs.
 if "tradeoff" in steps:
     # --- x and y of every run
     chosen = [r for r in runs if LAM is None or abs(r["lam"] - LAM) < 1e-12]
@@ -404,157 +392,3 @@ if "ratio" in steps:
     for ext in ("pdf", "png"):
         fig.savefig(FOLDER / "figures" / f"vs_ratio.{ext}")
     print(f"wrote {FOLDER}/figures/vs_ratio.pdf and .png ({len(chosen)} runs with CO2 share {common_share})")
-
-# %% STEP 5 - history: best loss so far against the number of evaluations
-# One line per run. A flat end means that more evaluations would hardly have helped. The dot marks the first evaluation
-# within 1 % of the final loss; the count is printed. The loss is the one the optimizer minimized (C + P at the run's own
-# weights), so compare the shapes of the lines, not their heights. The figure starts at evaluation 10: the first
-# 10 (W26) or 13 (CP26) evaluations only measure the slope of the loss, with one small step in each parameter.
-if "history" in steps:
-    # --- best loss so far, for every log
-    TOL = 0.01
-    info = {r["tag"]: r for r in runs}
-    lines = []
-    for path in logs:
-        tag = os.path.basename(path).split("_evaluations.csv")[0]
-        rows = list(csv.reader(gzip.open(path, "rt") if path.endswith(".gz") else open(path)))
-        header, rows = rows[0], rows[1:]
-        column = header.index("C_plus_P" if "C_plus_P" in header else "C")  # runs without a penalty option have only C
-        for optimizer in dict.fromkeys(r[0] for r in rows):  # the first column names the optimizer
-            loss = np.array([float(r[column]) for r in rows if r[0] == optimizer])
-            best = np.minimum.accumulate(np.where(np.isfinite(loss), loss, np.inf))
-            lines.append({"set": info[tag]["set"] if tag in info else tag.split("_")[0],
-                          "ratio": info[tag]["ratio"] if tag in info else None,
-                          "best": best, "n_tol": int(np.argmax(best <= (1 + TOL) * best[-1])) + 1})
-
-    # --- figure
-    sets = [s for s in SETS if any(h["set"] == s for h in lines)]
-    ratios = sorted({round(h["ratio"], 3) for h in lines if h["ratio"]})
-    fig, axes = plt.subplots(1, len(sets), figsize=(WIDTH, 3.5), sharey=True, squeeze=False, layout="constrained")
-    for i, (ax, s) in enumerate(zip(axes[0], sets)):
-        of_set = [h for h in lines if h["set"] == s]
-        for h in of_set:
-            color = RATIO_CMAP(RATIO_NORM(h["ratio"])) if len(ratios) > 1 and h["ratio"] else "#0072B2"
-            ax.plot(np.arange(1, len(h["best"]) + 1), h["best"], color=color, lw=2)
-            ax.plot(h["n_tol"], h["best"][h["n_tol"] - 1], "o", color="#D55E00", markersize=9, markeredgecolor="black",
-                    markeredgewidth=0.8, zorder=3)
-        ax.set_xscale("log")
-        ax.set_xlim(left=10)
-        ax.set_xlabel("Number of evaluations")
-        if i == 0:
-            ax.set_ylabel("Best loss so far")
-        ax.set_title(s)
-        ax.annotate("ABCDEFGHIJKL"[i], (0, 1), **PANEL_LETTER)
-        print(f"{s}: within {TOL:.0%} of the final loss after {np.median([h['n_tol'] for h in of_set]):.0f} evaluations"
-              + (f" (median of {len(of_set)} runs)" if len(of_set) > 1 else ""))
-    lowest = min(h["best"][-1] for h in lines)
-    after_10 = max(h["best"][min(9, len(h["best"]) - 1)] for h in lines)
-    axes[0, 0].set_ylim(0.95 * lowest, after_10 + 0.05 * lowest)
-    if len(ratios) > 1:  # several weight ratios: show them as colours
-        cbar = fig.colorbar(ScalarMappable(norm=RATIO_NORM, cmap=RATIO_CMAP), ax=axes, aspect=25)
-        cbar.set_label("Weight ratio f$_1$/f$_0$ (heating / flux)")
-        ticks = [0.5, 1, 2, 5, 10, 20, 50]
-        cbar.set_ticks(ticks, labels=[f"{t:g}" for t in ticks])
-        cbar.minorticks_off()
-    fig.legend(handles=[Line2D([], [], color="0.3" if len(ratios) > 1 else "#0072B2", lw=2, label="best loss so far"),
-                        Line2D([], [], ls="", marker="o", color="#D55E00", markersize=9, markeredgecolor="black",
-                               label=f"within {TOL:.0%} of the final loss")], loc="outside lower center", ncol=2)
-    fig.suptitle("Loss during the optimization")
-    (FOLDER / "figures").mkdir(exist_ok=True)
-    for ext in ("pdf", "png"):
-        fig.savefig(FOLDER / "figures" / f"history.{ext}")
-    print(f"wrote {FOLDER}/figures/history.pdf and .png ({len(lines)} runs)")
-
-# %% STEP 6 - slices: how tightly the loss constrains each parameter
-# One figure per run made with --slices, one row per triangle and one panel per parameter. The black vertical line is the
-# tuned value, and there are two curves of the training loss C:
-#   blue line    "only this parameter changes", the slice: all other parameters stay at their tuned values
-#   orange dots  "all parameters can change", the envelope: the lowest C the optimizer ever found with this parameter near
-#                that value, whatever the others were
-# Narrow curves = the loss pins the parameter down. A narrow slice with a wide envelope = the other parameters can make
-# up for a change in this one, so its tuned value means little on its own. The envelope only knows the points the
-# optimizer visited, so the true one can be lower.
-# After a short run that can make the envelope look narrower than the slice.
-# The table (printed and <tag>_sensitivity.csv) gives the range of each parameter where C stays within 1 % of the final C.
-if "slices" in steps:
-    TOL = 0.01
-    N_BINS = 60  # bins of the envelope across the search range
-    SYMBOLS = {"nu0": "Band centre ν$_0$ (cm$^{-1}$)", "l": "Width $\\ell$ (cm$^{-1}$)",
-               "log10": "Strength log$_{10}$ κ$_0$"}
-    TRIANGLES = {"co2": "CO$_2$", "h2o-rot": "H$_2$O rotational", "h2o-vr": "H$_2$O vib-rot", "h2o-cont": "H$_2$O continuum"}
-    for path in slice_files:
-        # --- the run, its slices and its evaluation log
-        folder, tag = Path(path).parent, os.path.basename(path).removesuffix("_slices.csv")
-        d = json.load(open(folder / f"{tag}_runs.json"))
-        final = next(r for r in d["runs"] if r["run"] == d["final_run"])
-        slices = list(csv.DictReader(open(path)))  # columns: parameter, value, C, C_<dataset>
-        log_path = next(str(p) for p in (folder / f"{tag}_evaluations.csv", folder / f"{tag}_evaluations.csv.gz")
-                        if p.is_file())
-        log = list(csv.reader(gzip.open(log_path, "rt") if log_path.endswith(".gz") else open(log_path)))
-        log_c = np.array([float(r[log[0].index("C")]) for r in log[1:]])
-        datasets = [k.removeprefix("C_") for k in slices[0] if k.startswith("C_")]
-        c_final = final["train"]["C"]
-        c_max = (1 + TOL) * c_final  # "within 1 %" means C <= c_max
-
-        # --- figure: one row per triangle, columns ν0, l, log10 κ0
-        n_triangles = len(d["parameters"]) // 3
-        fig, axes = plt.subplots(n_triangles, 3, figsize=(WIDTH, 2.1 * n_triangles + 0.9), sharey=True, squeeze=False,
-                                 layout="constrained")
-        sensitivity = []
-        for j, (ax, p, (lo, hi)) in enumerate(zip(axes.flat, d["parameters"], d["bounds"])):
-            x_final, x_default = final["x"][j], d["runs"][0]["x"][j]  # tuned and default value
-
-            # slice: walk left (a) and right (b) from the tuned value for as long as C stays below c_max
-            points = sorted((r for r in slices if r["parameter"] == p), key=lambda r: float(r["value"]))
-            v, c = np.array([float(r["value"]) for r in points]), np.array([float(r["C"]) for r in points])
-            a = b = int(np.argmin(abs(v - x_final)))
-            while a > 0 and c[a - 1] <= c_max:
-                a -= 1
-            while b < len(v) - 1 and c[b + 1] <= c_max:
-                b += 1
-
-            # envelope: sort all logged evaluations into bins of this parameter and keep the lowest C of each bin
-            edges = np.linspace(lo, hi, N_BINS + 1)
-            values = np.array([float(r[log[0].index(p)]) for r in log[1:]])
-            in_bin = np.clip(np.digitize(values, edges) - 1, 0, N_BINS - 1)
-            envelope = np.array([log_c[in_bin == n].min() if np.any(in_bin == n) else np.nan for n in range(N_BINS)])
-            good = np.flatnonzero(envelope <= c_max)
-            e_lo, e_hi = (edges[good.min()], edges[good.max() + 1]) if good.size else (np.nan, np.nan)
-
-            sensitivity.append({
-                "parameter": p, "final": x_final, "default": x_default, "lower_bound": lo, "upper_bound": hi,
-                "slice_lo": v[a], "slice_hi": v[b], "slice_width_%": 100 * (v[b] - v[a]) / (hi - lo),
-                "envelope_lo": e_lo, "envelope_hi": e_hi, "envelope_width_%": 100 * (e_hi - e_lo) / (hi - lo),
-                # where each dataset alone would put the parameter; large differences = the datasets disagree
-                **{f"argmin_{s}": v[np.argmin([float(r[f"C_{s}"]) for r in points])] for s in datasets}})
-
-            ax.axvline(x_final, color="black", lw=1.2, zorder=1, label="tuned value")
-            ax.plot(v, c, color="#0072B2", lw=2, zorder=3, label="only this parameter changes")
-            ax.plot(0.5 * (edges[:-1] + edges[1:]), envelope, color="#E69F00", ls="", marker="o", markersize=4.5,
-                    markeredgecolor="black", markeredgewidth=0.4, zorder=4, label="all parameters can change")
-            ax.set_xlim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))  # the search range and a small margin
-            ax.set_xlabel(SYMBOLS[p.split("_")[0]])
-            if j % 3 == 0:
-                ax.set_ylabel(f"{TRIANGLES[p.removeprefix('nu0_')]}\nLoss C")
-            ax.annotate("ABCDEFGHIJKL"[j], (0, 1), **PANEL_LETTER)
-        axes[0, 0].set_ylim(0.93 * c_final, 1.8 * c_final)  # shared by all panels; higher values are cut off
-        handles, labels = axes[0, 0].get_legend_handles_labels()
-        fig.legend(handles, labels, loc="outside lower center", ncol=3)
-        fig.suptitle("Loss around the tuned parameters")
-        (folder / "figures").mkdir(exist_ok=True)
-        for ext in ("pdf", "png"):
-            fig.savefig(folder / "figures" / f"{tag}_slices.{ext}")
-
-        # --- the same ranges as a table
-        with open(folder / f"{tag}_sensitivity.csv", "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=list(sensitivity[0]))
-            writer.writeheader()
-            writer.writerows(sensitivity)
-        print(f"\n{tag}: range where C stays within {TOL:.0%} of the final C = {c_final:.4f}")
-        print(f"{'parameter':<22}{'final':>9}{'slice range':>22}{'%':>6}{'envelope range':>22}{'%':>6}")
-        for r in sensitivity:
-            slice_range = f"[{r['slice_lo']:.2f}, {r['slice_hi']:.2f}]"
-            envelope_range = f"[{r['envelope_lo']:.2f}, {r['envelope_hi']:.2f}]"
-            print(f"{r['parameter']:<22}{r['final']:>9.2f}{slice_range:>22}{r['slice_width_%']:>6.1f}"
-                  f"{envelope_range:>22}{r['envelope_width_%']:>6.1f}")
-        print(f"wrote {folder}/figures/{tag}_slices.pdf and .png, {tag}_sensitivity.csv")

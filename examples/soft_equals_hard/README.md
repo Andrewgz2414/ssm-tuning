@@ -32,7 +32,7 @@ a laptop, no cluster needed). Every soft run starts with both ν0 moved 5 cm⁻�
 
 ![Soft constraint against hard constraint](soft_equals_hard.png)
 
-Panel A shows how far each ν0 ends from its published value, with the limit from step 2 as a dashed line. Panel B shows
+Panel A shows the distance of each ν0 from its published value, with the limit from step 2 as a dashed line. Panel B shows
 the loss gap C_hard − C_soft, with a dotted 1/λ line for comparison.
 
 - Both ν0 shifts and the loss gap shrink in proportion to 1/λ. The gap follows the 1/λ line so closely that the two

@@ -48,7 +48,6 @@ NU0_GRID_SPACING = 73.75  # spacing of the SSM's 41-point wavenumber grid, 50-30
 
 # optimizer settings
 CMA_SIGMA0 = 0.2  # initial CMA-ES step size, as a fraction of the bound width
-SLICE_POINTS, SLICE_LOCAL_POINTS = 41, 21  # sensitivity slices: over the bounds, near the final value
 
 
 def to_triangles(x: np.ndarray, base):

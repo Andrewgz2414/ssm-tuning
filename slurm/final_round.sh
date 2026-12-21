@@ -13,7 +13,7 @@
 # Final round: 2 triangle sets x 5 seeds at the paper weights, one array task each (tasks 0-4 W26, 5-9 CP26).
 # Submit from the repository root with  bash slurm/submit_final.sh  (never run this file with bash).
 # Settings, all overridable from the environment:
-#   CONSTRAINT  hard (default), soft or free: what happens to the CO2 and H2O vib-rot nu0
+#   CONSTRAINT  hard (default), soft or free: the treatment of the CO2 and H2O vib-rot nu0
 #   LAMBDA      penalty strength, only with CONSTRAINT=soft (default 0.1)
 #   BUDGET      loss evaluations per task (default 15000, about 2-3.5 h)
 #   OUT         output folder (default results/final)

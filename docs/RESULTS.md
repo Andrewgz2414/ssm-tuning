@@ -1,7 +1,7 @@
-# What the tuning runs show
+# Results of the tuning runs
 
 This page summarizes the ~140 runs in [`results/`](../results). `bash analysis/make_results.sh` rebuilds every table
-and figure from the shipped files. The one statement marked † comes from evaluation logs that are not shipped.
+and figure from the shipped files.
 
 The setup is the one in the [README](../README.md#the-loss): SSM triangles tuned against RRTMGP LW_G256 on CKDMIP,
 RFMIP and RCE, with a 50/50 split by profile and multistart L-BFGS-B from the published triangles unless stated. Runs
@@ -54,7 +54,7 @@ campaigns show this, each with a different design of the weights:
 
 The solution moves in **steps** as the ratio changes. The points off the trend sit in a different CO2 ν0 basin (bottom
 row of the next figure). The heating-rate error changes much less than the flux error. Most of it comes from above
-10 hPa, where the tuning barely changes it (section 1), and that likely limits what any weighting can do. The best runs
+10 hPa, where the tuning barely changes it (section 1), and that likely limits the effect of any weighting. The best runs
 by train C_paper are W26 at f1/f0 = 26.7 (test C_paper 5.712) and CP26 at 13.3 (5.716), both with ν0 free.
 
 ![Test errors, C_paper and CO2 ν0 against f1/f0, one line per ν0 penalty λ](../results/ratio_sweep/figures/vs_ratio.png)
@@ -88,7 +88,7 @@ their published values (paper weights, 5 seeds per set, 15 000 evaluations each)
 
 Training C_paper is 10 % (W26) and 12 % (CP26) above the best free run at these weights. Fixing the H2O vib-rot ν0 on
 top of the CO2 ν0 costs only 0.2-0.3 %. Three of five W26 seeds and all five CP26 seeds agree within 0.05 %; the other
-two W26 seeds stop in a minimum 1.2 % higher. The [README](../README.md#why-the-band-centres-are-fixed) gives the
+two W26 seeds stop in a minimum 1.2 % higher. The [README](../README.md#fixed-band-centres) gives the
 reasons for the hard constraint. [examples/soft_equals_hard/](../examples/soft_equals_hard/) shows that it is the limit
 of the soft penalty for λ → ∞.
 
@@ -107,16 +107,6 @@ shows three things:
 
 ![Test flux bias against heating bias, λ = 0](../results/ratio_sweep/figures/tradeoff_bias_flux_vs_heating_lam0.png)
 
-## 6. Number of evaluations
-
-![Best training loss so far, paper-weight runs of the ratio sweep](../results/ratio_sweep/figures/history.png)
-
-At the paper weights, the ratio-sweep runs come within 1 % of their final loss after 3 331 (W26) and 4 993 (CP26)
-evaluations. In the full logs, 10 of the 64 ratio-sweep runs still improved by more than 0.1 % after 10 000
-evaluations.† At the paper ratio with λ = 0, 15 000 evaluations do not beat the 5 000-evaluation grid run (W26 train
-C_paper 5.852 vs 5.843), because a different restart sequence finds a different basin. 5 000 evaluations are the
-minimum, and runs are best compared by their basin (CO2 ν0) as well as their loss.
-
 ## Not done yet
 
 - **CO2 share.** No campaign varies the CO2 weight f2 on its own. A `--co2-share` sweep would separate a heating-CO2
@@ -125,7 +115,7 @@ minimum, and runs are best compared by their basin (CO2 ν0) as well as their lo
   tuning barely changes the error. A heating term limited to lower levels, or weighted by pressure, would let the
   tuning act on the troposphere.
 - **Spectral grid.** The tuned values are tied to the SSM's 41-point grid. Tuning on a finer grid (the `nus` argument
-  of the SSM's `GasOptics`) would show whether the CO2 basins disappear.
+  of the SSM's `GasOptics`) would test the link between the grid and the CO2 basins.
 - **Test profiles.** The test profiles come from the same three datasets as the training profiles. Tuning on two
   datasets and testing on the third would be a stricter test.
 - **Seeds.** Only the final round has several seeds per setting. In the other campaigns, the basin a run ends in can

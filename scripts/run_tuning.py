@@ -5,7 +5,7 @@ The optimizer minimizes C + P on the training profiles, then the best parameters
       with f0 + f1 + f2 = 1 set by --ratio (f1/f0) and --co2-share (f2)
   P = lambda * sum(((nu0 - default nu0) / sigma)^2) over --nu0-constrained, a soft pull of the band
       centres towards the published values (lambda 0 = nu0 free)
---constraint sets what happens to those band centres: free (P = 0), soft (P as above) or hard (held exactly at the
+--constraint sets the treatment of those band centres: free (P = 0), soft (P as above) or hard (held exactly at the
 published values, not tuned). Hard is the limit of soft for lambda -> infinity, see examples/soft_equals_hard/.
 
 Examples (from the repository root):
@@ -18,7 +18,6 @@ Examples (from the repository root):
 Output in --out (default runs/), file names <tag>_*, where the tag encodes the settings:
   <tag>_runs.json         settings, split, default and final parameters, train and test scores of every run
   <tag>_evaluations.csv   one row per loss evaluation: run, C_plus_P, C, P, C_<dataset>..., parameters
-  <tag>_slices.csv        1-D slices of C through the final parameters (--slices only)
 """
 
 import argparse
@@ -37,8 +36,7 @@ from pyrte_rrtmgp.rrtmgp.data_files import GasOpticsFiles
 import ssm_tuning
 from ssm_tuning.loss import DATA_DIR, WEIGHTS, load_states, radiative_quantities
 from ssm_tuning.tune import (BASES, CMA_SIGMA0, DATASETS, L_BOUNDS, LOG_KAPPA0_BOUNDS, NU0_BOUNDS, NU0_GRID_SPACING,
-                             RRTMGP_FILE, SLICE_LOCAL_POINTS, SLICE_POINTS, SPLIT_SEED, TEST_FRACTION, evaluate,
-                             to_triangles)
+                             RRTMGP_FILE, SPLIT_SEED, TEST_FRACTION, evaluate, to_triangles)
 
 PAPER_RATIO = WEIGHTS["heating"] / WEIGHTS["flux"]  # 6.667
 PAPER_CO2_SHARE = WEIGHTS["forcing_co2"] / sum(WEIGHTS.values())  # 0.465
@@ -57,7 +55,7 @@ parser.add_argument("--co2-share", type=float, default=PAPER_CO2_SHARE,
                     help=f"f2, the CO2 forcing weight; f0 + f1 + f2 = 1 (default the paper's {PAPER_CO2_SHARE:.4g}; "
                          "0 leaves the CO2 term out)")
 parser.add_argument("--constraint", choices=["free", "soft", "hard"], default=None,
-                    help="how --nu0-constrained is treated: free, soft (penalty --nu0-lambda) or hard (held at the "
+                    help="treatment of --nu0-constrained: free, soft (penalty --nu0-lambda) or hard (held at the "
                          "published values); default: soft if --nu0-lambda > 0, else free")
 parser.add_argument("--nu0-lambda", type=float, default=None,
                     help="strength of the soft nu0 penalty (default 0.1 with --constraint soft, else 0)")
@@ -70,7 +68,6 @@ parser.add_argument("--start", default=None, help="a _runs.json whose final para
 parser.add_argument("--datasets", default=",".join(DATASETS),
                     help="comma-separated datasets to tune on (default ckdmip,rfmip,rce); the split is the same "
                          "for any choice")
-parser.add_argument("--slices", action="store_true", help="also write 1-D slices of C through the final parameters")
 parser.add_argument("--data-dir", default=DATA_DIR, help="folder with the state files (default: shipped with the package)")
 parser.add_argument("--out", default="runs", help="output folder (default runs/)")
 args = parser.parse_args()
@@ -234,18 +231,6 @@ with open(os.path.join(args.out, f"{tag}_runs.json"), "w") as f:
     json.dump(result, f, indent=1)
 with open(os.path.join(args.out, f"{tag}_evaluations.csv"), "w", newline="") as f:
     csv.writer(f).writerows([["run", "C_plus_P", "C", "P", *[f"C_{s}" for s in datasets], *names], *log])
-
-if args.slices:
-    slice_rows = []  # one row per evaluation: parameter, value, C, C of every dataset
-    for j, (a, b) in enumerate(bounds):
-        near = final["x"][j] + 0.05 * (b - a) * np.linspace(-1, 1, SLICE_LOCAL_POINTS)
-        for v in np.unique(np.concatenate([np.linspace(a, b, SLICE_POINTS), np.clip(near, a, b)])):
-            x = np.array(final["x"])
-            x[j] = v
-            e = evaluate(to_triangles(x, base), train, ref_train, weights)
-            slice_rows.append([names[j], v, e["C"], *[e[f"C_{s}"] for s in datasets]])
-    with open(os.path.join(args.out, f"{tag}_slices.csv"), "w", newline="") as f:
-        csv.writer(f).writerows([["parameter", "value", "C", *[f"C_{s}" for s in datasets]], *slice_rows])
 
 # --- summary
 keys = ["C", "C_paper", *WEIGHTS, *[f"C_{s}" for s in datasets]]
