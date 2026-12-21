@@ -1,6 +1,6 @@
 # Usage
 
-Run every command from the repository root. Installation and a quick start are in the [README](../README.md). On a
+Run every command from the repository root. The [README](../README.md) covers installation and a quick start. On a
 laptop, one loss evaluation takes about 0.15 s on all three datasets and about 0.02 s on RCE alone.
 
 ## Tuning: `scripts/run_tuning.py`
@@ -8,19 +8,20 @@ laptop, one loss evaluation takes about 0.15 s on all three datasets and about 0
 | option | default | meaning |
 |---|---|---|
 | `--set` | W26 | triangle set to start from: W26 (Williams 2026, 3 triangles) or CP26 (Czarnecki & Pincus 2026, 4 triangles) |
-| `--runs` | multistart | comma-separated optimizers: `multistart` (L-BFGS-B from the start point, then from Sobol points until the budget is used), `local` (L-BFGS-B), `cmaes`, `powell`, `direct`, `de_seed<N>` (differential evolution) |
+| `--runs` | multistart | comma-separated optimizers: `multistart` (L-BFGS-B from the start point, then from Sobol points until the budget is used), `local` (L-BFGS-B), `cmaes`, `powell` |
 | `--budget` | 5000 | loss evaluations per optimizer (L-BFGS-B may overshoot by one gradient, about 10) |
 | `--ratio` | 6.667 | f1/f0 |
 | `--co2-share` | 0.465 | f2; 0 leaves the CO2 term out |
 | `--constraint` | free | `free`, `soft` or `hard` constraint on the ν0 in `--nu0-constrained` (soft if only `--nu0-lambda` is given) |
-| `--nu0-lambda` | 0.1 with soft | strength λ of the soft penalty; above 100 the optimizers can stall, use `hard` |
+| `--nu0-lambda` | 0.1 with soft | strength λ of the soft penalty; above 100 the optimizers can stall, so use `hard` |
 | `--nu0-sigma` | 36.875 | ν0 shift [cm⁻¹] that costs λ (half the SSM grid spacing) |
-| `--nu0-constrained` | nu0_co2,nu0_h2o-vr | which ν0 the constraint applies to (old name: `--nu0-penalized`) |
+| `--nu0-constrained` | nu0_co2,nu0_h2o-vr | the ν0 the constraint applies to |
 | `--fixed` | | parameters held at their start value, e.g. `nu0_co2` |
 | `--start` | | a `_runs.json` whose final parameters are the start point (warm start) |
 | `--datasets` | ckdmip,rfmip,rce | datasets to tune on; `rce` alone is about 7x faster |
 | `--seed` | 0 | seed of multistart and CMA-ES |
 | `--slices` | off | also write 1-D slices of C through the final parameters (for the `slices` step of the analysis) |
+| `--data-dir` | package data | folder with the state files |
 | `--out` | runs | output folder |
 
 Parameters are ν0, l and log10 κ0 of every triangle (9 for W26, 12 for CP26), searched within the bounds in
@@ -65,34 +66,25 @@ all RFMIP experiments together, and both RCE variants together. The split is the
 
 ### On a Slurm cluster
 
-The jobs in `slurm/` run the final round, for any constraint. How to submit them is in the
-[worked example](../examples/final_parameters/README.md).
+The jobs in `slurm/` run the final round, for any constraint. The
+[worked example](../examples/final_parameters/README.md) shows how to submit them.
 
 ## Analysis: `analysis/`
 
-`analyze_runs.py` turns a folder of runs into tables and figures. It takes the shipped folders in `results/` or your own
-`runs/`:
+`analyze_runs.py` turns a folder of runs into tables and figures. It reads the shipped folders in `results/` or your
+own `runs/`:
 
 ```bash
 python analysis/analyze_runs.py results/ratio_sweep                                   # every step the folder has data for
 python analysis/analyze_runs.py runs --steps summary                                  # only the table of runs
 python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0 --y forcing_co2
+python analysis/analyze_runs.py --help                                                # the steps, options and words used
 ```
 
-[analyze_runs.ipynb](../analysis/analyze_runs.ipynb) has the same code as a notebook, with an explanation of every step and how
-to read every figure. Start there if you are new to the results.
-
-| step | what it does | writes |
-|---|---|---|
-| `summary` | table of all runs: settings, train/test C_paper, RMSE terms, final ν0 | `summary.csv`, `summary.md` |
-| `metrics` | recomputes the test errors with other measures: MAE, bias, median and 95th percentile of the absolute error, error std, skill against the default triangles | `error_metrics.csv` |
-| `tradeoff` | one error against another over the runs; colour = f1/f0, shape = λ. Options `--x`, `--y`, `--metric`, `--lam` | `figures/tradeoff_*` |
-| `ratio` | test errors, C_paper and the final CO2 ν0 against f1/f0, a line per λ | `figures/vs_ratio` |
-| `history` | best loss so far against the number of evaluations (needs the evaluation logs) | `figures/history` |
-| `slices` | sensitivity of C to each parameter (needs a run made with `--slices`) | `figures/<tag>_slices`, `<tag>_sensitivity.csv` |
-
-`bash analysis/make_results.sh` rebuilds every table and figure in `results/`. Figures are written as PDF and PNG in the style of
-`paper.mplstyle`.
+[analyze_runs.ipynb](../analysis/analyze_runs.ipynb) has the same code as a notebook and explains every step and every
+figure. `python examples/final_parameters/make_final.py` makes the tables and figures of the final triangles, and
+`bash analysis/make_results.sh` rebuilds everything in `results/`. All figures use the style in
+`analysis/paper.mplstyle` and are written as PDF and PNG.
 
 ## Using the package from Python
 

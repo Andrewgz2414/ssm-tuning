@@ -1,17 +1,16 @@
 """Tune the SSM triangle parameters (nu0, l, log10 kappa0 per triangle) against RTE-RRTMGP LW_G256.
 
-The optimizer minimizes C + P on the training profiles:
+The optimizer minimizes C + P on the training profiles, then the best parameters are scored on the test profiles.
   C = f0 RMSE(flux) + f1 RMSE(heating) + f2 RMSE(8xCO2 TOA forcing), averaged over the datasets,
       with f0 + f1 + f2 = 1 set by --ratio (f1/f0) and --co2-share (f2)
   P = lambda * sum(((nu0 - default nu0) / sigma)^2) over --nu0-constrained, a soft pull of the band
       centres towards the published values (lambda 0 = nu0 free)
---constraint chooses what happens to those band centres: free (P = 0), soft (P as above) or hard (held exactly at
-the published values, not tuned). Hard is the limit of soft for lambda -> infinity, see examples/soft_equals_hard/.
-and then scores the best parameters on the held-out test profiles.
+--constraint sets what happens to those band centres: free (P = 0), soft (P as above) or hard (held exactly at the
+published values, not tuned). Hard is the limit of soft for lambda -> infinity, see examples/soft_equals_hard/.
 
 Examples (from the repository root):
   python scripts/run_tuning.py                                   # W26, paper weights, multistart, 5000 evaluations
-  python scripts/run_tuning.py --datasets rce --budget 200       # a quick look, about a minute
+  python scripts/run_tuning.py --datasets rce --budget 200       # a first look, about 6 s
   python scripts/run_tuning.py --constraint hard                 # CO2 and H2O vib-rot nu0 fixed
   python scripts/run_tuning.py --constraint soft --nu0-lambda 0.1
   python scripts/run_tuning.py --runs multistart,cmaes,powell    # compare optimizers in one call
@@ -30,16 +29,16 @@ import time
 
 import cma
 import numpy as np
-from scipy.optimize import differential_evolution, direct, minimize
+from scipy.optimize import minimize
 from scipy.stats import qmc
 
 from pyrte_rrtmgp.rrtmgp import GasOptics as GasOptics_rrtmgp
 from pyrte_rrtmgp.rrtmgp.data_files import GasOpticsFiles
 import ssm_tuning
 from ssm_tuning.loss import DATA_DIR, WEIGHTS, load_states, radiative_quantities
-from ssm_tuning.tune import (BASES, CMA_SIGMA0, DATASETS, DE_MAXITER, DE_POPSIZE, DIRECT_MAXFUN, L_BOUNDS,
-                             LOG_KAPPA0_BOUNDS, NU0_BOUNDS, NU0_GRID_SPACING, RRTMGP_FILE, SLICE_LOCAL_POINTS,
-                             SLICE_POINTS, SPLIT_SEED, TEST_FRACTION, evaluate, to_triangles)
+from ssm_tuning.tune import (BASES, CMA_SIGMA0, DATASETS, L_BOUNDS, LOG_KAPPA0_BOUNDS, NU0_BOUNDS, NU0_GRID_SPACING,
+                             RRTMGP_FILE, SLICE_LOCAL_POINTS, SLICE_POINTS, SPLIT_SEED, TEST_FRACTION, evaluate,
+                             to_triangles)
 
 PAPER_RATIO = WEIGHTS["heating"] / WEIGHTS["flux"]  # 6.667
 PAPER_CO2_SHARE = WEIGHTS["forcing_co2"] / sum(WEIGHTS.values())  # 0.465
@@ -48,7 +47,7 @@ parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.R
 parser.add_argument("--set", default="W26", choices=list(BASES), help="triangle set to start from (default W26)")
 parser.add_argument("--runs", default="multistart",
                     help="comma-separated optimizers: multistart (L-BFGS-B from the start, then from Sobol points), "
-                         "local (L-BFGS-B), cmaes, powell, direct, de_seed<N> (default multistart)")
+                         "local (L-BFGS-B), cmaes, powell (default multistart)")
 parser.add_argument("--seed", type=int, default=0, help="seed of multistart and cmaes (default 0)")
 parser.add_argument("--budget", type=int, default=5000,
                     help="loss evaluations per run, about 0.15 s each with all datasets (default 5000)")
@@ -64,7 +63,7 @@ parser.add_argument("--nu0-lambda", type=float, default=None,
                     help="strength of the soft nu0 penalty (default 0.1 with --constraint soft, else 0)")
 parser.add_argument("--nu0-sigma", type=float, default=NU0_GRID_SPACING / 2,
                     help=f"nu0 shift [cm-1] that costs lambda (default {NU0_GRID_SPACING / 2:g}, half the grid spacing)")
-parser.add_argument("--nu0-constrained", "--nu0-penalized", default="nu0_co2,nu0_h2o-vr",
+parser.add_argument("--nu0-constrained", default="nu0_co2,nu0_h2o-vr",
                     help="nu0 parameters the soft or hard constraint applies to (default nu0_co2,nu0_h2o-vr)")
 parser.add_argument("--fixed", default="", help="comma-separated parameters held at their start value, e.g. nu0_co2")
 parser.add_argument("--start", default=None, help="a _runs.json whose final parameters are the start point")
@@ -179,11 +178,6 @@ for run in runs:
     t0, first, res = time.perf_counter(), len(log), None
     if run == "local":
         res = minimize(objective, v0, args=(run,), method="L-BFGS-B", bounds=unit, options={"maxfun": budget})
-    elif run == "direct":
-        res = direct(objective, unit, args=(run,), maxfun=DIRECT_MAXFUN, maxiter=DIRECT_MAXFUN, locally_biased=False)
-    elif run.startswith("de_seed"):
-        res = differential_evolution(objective, unit, args=(run,), seed=int(run.removeprefix("de_seed")),
-                                     popsize=DE_POPSIZE, maxiter=DE_MAXITER, polish=True)
     elif run == "powell":
         res = minimize(objective, v0, args=(run,), method="Powell", bounds=unit, options={"maxfev": budget})
     elif run == "multistart":

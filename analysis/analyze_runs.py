@@ -4,14 +4,14 @@ scripts/run_tuning.py tunes the triangle parameters and writes one <tag>_runs.js
 It reads every run in a folder DIR and works through six steps. The notebook analyze_runs.ipynb has the same code, one
 step per section, with the figures shown in place.
 
-  step      question it answers                                          files written to DIR
+  step      what it shows                                                files written to DIR
   --------  -----------------------------------------------------------  ---------------------------------------------
-  summary   Which run is best, and what were its settings?               summary.csv, summary.md
-  metrics   How large are the errors by measures other than the RMSE?    error_metrics.csv
-  tradeoff  Does lowering one error raise another?                       figures/tradeoff_<metric>_<y>_vs_<x>[_lam<lam>]
-  ratio     How do the errors change with the weight ratio f1/f0?        figures/vs_ratio
-  history   How many evaluations did the runs need?                      figures/history
-  slices    Which parameters does the loss really constrain?             figures/<tag>_slices, <tag>_sensitivity.csv
+  summary   every run with its settings and scores, best first           summary.csv, summary.md
+  metrics   the test errors by other measures than the RMSE              error_metrics.csv
+  tradeoff  one test error against another, one dot per run             figures/tradeoff_<metric>_<y>_vs_<x>[_lam<lam>]
+  ratio     the test errors and CO2 ν0 against the weight ratio f1/f0    figures/vs_ratio
+  history   the best loss so far against the number of evaluations      figures/history
+  slices    the loss around the tuned value of each parameter            figures/<tag>_slices, <tag>_sensitivity.csv
 
 Every figure is written as .pdf and .png.
 
@@ -78,10 +78,7 @@ if set(steps) - set(ALL_STEPS):
     parser.error(f"unknown step {', '.join(sorted(set(steps) - set(ALL_STEPS)))}; choose from {', '.join(ALL_STEPS)}")
 
 # %% Colours, markers and labels: the same thing looks the same in every figure
-plt.style.use(HERE / "paper.mplstyle")  # line widths, 300 dpi, tight margins
-plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 11, "xtick.labelsize": 9, "ytick.labelsize": 9,
-                     "legend.fontsize": 10, "legend.frameon": True, "legend.borderpad": 0.6, "legend.handlelength": 2.2,
-                     "figure.titlesize": 12, "figure.titleweight": "bold"})
+plt.style.use(HERE / "paper.mplstyle")  # fonts, line widths, legend box, 300 dpi
 WIDTH = 7.2  # figure width [inch], a two-column journal page
 PANEL_LETTER = {"xycoords": "axes fraction", "xytext": (-6, 5), "textcoords": "offset points", "fontsize": 11,
                 "fontweight": "bold", "ha": "right", "va": "bottom"}  # A, B, C ... at the top left of each panel
@@ -263,7 +260,7 @@ if "metrics" in steps:
                 largest_mismatch = max(largest_mismatch, mismatch)
                 if mismatch > 1e-6:
                     raise SystemExit(f"{t['tag']}: {q} RMSE is {row[f'{q}_rmse']}, but the run stored {t['stored'][q]}. "
-                                     "Is rte_rrtmgp the version in environment.yml?")
+                                     "rte_rrtmgp must be the version in environment.yml.")
             metric_rows.append(row)
     with open(FOLDER / "error_metrics.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(metric_rows[0]))

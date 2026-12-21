@@ -94,30 +94,26 @@ with open(HERE / "soft_equals_hard.csv", "w", newline="") as f:
     csv.writer(f).writerows([["lambda", "C_soft", "P", "C_hard_minus_C_soft", "shift_nu0_co2", "shift_nu0_h2o-vr",
                               "shift_bound", "max_change_free_parameters"], *rows])
 
-# --- figure: the nu0 shifts and the loss gap against lambda
+# --- figure: the nu0 shifts and the loss gap against lambda (the numbers are in the table printed above)
 lam, gap, co2, h2o, bound = (np.abs([r[i] for r in rows]) for i in (0, 3, 4, 5, 6))
 plt.style.use(REPO / "analysis" / "paper.mplstyle")
-fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.2, 2.6), gridspec_kw={"wspace": 0.3})
-ax_a.plot(lam, bound, color="0.45", ls="--", label="upper limit from the proof")
-ax_a.plot(lam, co2, color="#D55E00", marker="o", markersize=4, label="CO$_2$ ν$_0$")
-ax_a.plot(lam, h2o, color="#56B4E9", marker="s", markersize=4, label="H$_2$O vib-rot ν$_0$")
-ax_b.plot(lam, gap, color="0.1", marker="o", markersize=4, label="loss gap")
-ax_b.plot(lam, gap[0] * lam[0] / lam, color="0.6", ls=":", label="proportional to 1/λ", zorder=0.5)
+fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.2, 3.4))
+ax_a.plot(lam, bound, color="0.4", ls="--", label="limit from the proof")
+ax_a.plot(lam, co2, color="#D55E00", marker="o", label="CO$_2$ ν$_0$")
+ax_a.plot(lam, h2o, color="#56B4E9", marker="^", label="H$_2$O vib-rot ν$_0$")
+ax_b.plot(lam, gap[0] * lam[0] / lam, color="0.4", ls=":", label="1/λ")
+ax_b.plot(lam, gap, color="#0072B2", marker="s", label="loss gap")
 ax_a.set_ylabel("|ν$_0$ − published ν$_0$| (cm$^{-1}$)")
-ax_b.set_ylabel("C$_{hard}$ − C$_{soft}$")
-ax_a.set_title(f"ν$_0$ shift: {max(co2[0], h2o[0]):.2g} → {max(co2[-1], h2o[-1]):.0e} cm$^{{-1}}$")
-ax_b.set_title(f"C$_{{hard}}$ = {hard.fun:.4f}, gap {gap[0]:.0e} → {gap[-1]:.0e}")
-for ax, label in ((ax_a, "(a)"), (ax_b, "(b)")):
+ax_b.set_ylabel("Loss gap C$_{hard}$ − C$_{soft}$")
+for ax, letter in ((ax_a, "A"), (ax_b, "B")):
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlabel("penalty strength λ")
-    ax.annotate(label, (0, 1), xycoords="axes fraction", xytext=(-4, 4), textcoords="offset points",
-                fontsize=9, fontweight="bold", ha="right", va="bottom")
-# one legend for both panels, right above them
-handles = {label: h for ax in fig.axes for h, label in zip(*ax.get_legend_handles_labels())}
-fig.canvas.draw()
-top = max(ax.get_tightbbox().y1 for ax in fig.axes) / fig.bbox.height
-fig.legend(handles.values(), handles.keys(), loc="lower center", bbox_to_anchor=(0.5, top), ncol=5)
+    ax.set_xlabel("Penalty strength λ")
+    ax.annotate(letter, (0, 1), xycoords="axes fraction", xytext=(-6, 5), textcoords="offset points", fontsize=11,
+                fontweight="bold", ha="right", va="bottom")
+handles = [h for ax in fig.axes for h in ax.get_legend_handles_labels()[0]]
+fig.legend(handles=handles, loc="outside lower center", ncol=5)
+fig.suptitle("Soft constraint against hard constraint")
 for ext in ("pdf", "png"):
     fig.savefig(HERE / f"soft_equals_hard.{ext}")
 print("wrote soft_equals_hard.csv, .pdf and .png")

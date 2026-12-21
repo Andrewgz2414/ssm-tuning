@@ -30,11 +30,18 @@ python examples/soft_equals_hard/soft_equals_hard.py
 This solves the hard problem and the soft problem for λ = 1 to 10⁶ (W26 on the small RCE dataset, about 15 minutes on
 a laptop, no cluster needed). Every soft run starts with both ν0 moved 5 cm⁻¹ away from the published values.
 
-![ν0 shift and loss gap against λ](soft_equals_hard.png)
+![Soft constraint against hard constraint](soft_equals_hard.png)
 
-Both ν0 shifts and the loss gap shrink in proportion to 1/λ, and the shifts stay far below the limit from step 2. The
-numbers are in `soft_equals_hard.csv`. The small departures from the 1/λ line at λ ≥ 10⁵ are the optimizer's tolerance: there
-the two losses agree to better than 10⁻⁸.
+Panel A shows how far each ν0 ends from its published value, with the limit from step 2 as a dashed line. Panel B shows
+the loss gap C_hard − C_soft, with a dotted 1/λ line for comparison.
+
+- Both ν0 shifts and the loss gap shrink in proportion to 1/λ. The gap follows the 1/λ line so closely that the two
+  lines overlap.
+- The shifts stay far below the limit from step 2.
+- The CO2 shift leaves its straight line from λ = 10⁵, and the gap falls below the 1/λ line at λ = 10⁶. This is the
+  optimizer's tolerance: there the two losses agree to better than 10⁻⁸.
+
+The numbers are in `soft_equals_hard.csv`.
 
 ## Two practical points
 

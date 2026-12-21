@@ -47,8 +47,6 @@ LOG_KAPPA0_BOUNDS = (-2.0, 4.0)  # log10(kappa0 [m2 kg-1])
 NU0_GRID_SPACING = 73.75  # spacing of the SSM's 41-point wavenumber grid, 50-3000 cm-1
 
 # optimizer settings
-DE_POPSIZE, DE_MAXITER = 15, 200
-DIRECT_MAXFUN = 20000
 CMA_SIGMA0 = 0.2  # initial CMA-ES step size, as a fraction of the bound width
 SLICE_POINTS, SLICE_LOCAL_POINTS = 41, 21  # sensitivity slices: over the bounds, near the final value
 
