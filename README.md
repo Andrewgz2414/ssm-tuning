@@ -37,24 +37,6 @@ Solid lines are the final triangles, dashed lines the published ones. The H2O ro
 becomes 30 to 60 times stronger and about half as wide, with ν0 on the spectral grid point at 123.75 cm⁻¹. The CP26
 continuum becomes 10 times weaker.
 
-### Errors by pressure level
-
-![Error at each pressure level](results/final/figures/final_errors.png)
-
-The panels show the RMSE of the net flux (A, B) and of the heating rate (C, D) on the test profiles at each pressure,
-for the published (orange) and the final (blue) triangles. The surface is at the bottom.
-
-- **Tuning lowers the flux error at every level:** from 26–37 to 3–7 W m⁻² for W26, and from 7–16 to 3–6 W m⁻² for CP26.
-- **Above 10 hPa the heating-rate error stays large,** at 6–9 K day⁻¹ with both the published and the final triangles,
-  so the two lines overlap there. The SSM cools too little at these levels: the mean error above 1 hPa is +8 K day⁻¹.
-  These levels are 23–39 % of all levels, but they give 97–99 % of the squared heating-rate error. They set the heating
-  term of the loss.
-- **Below 100 hPa the heating-rate error is small:** 0.43 (W26) and 0.38 (CP26) K day⁻¹ after tuning, down from 0.54
-  and 0.58.
-- The spike at 1 hPa comes from the top levels of the RCE profiles. RRTMGP cools strongly there and the SSM hardly at all.
-
-The numbers for each pressure band are in [`results/final/final_parameters.md`](results/final/final_parameters.md).
-
 ### Fixed band centres
 
 With every band centre free, the test cost is 11–14 % lower (table above). The final triangles still hold two band
@@ -62,8 +44,8 @@ centres fixed:
 
 - **A free CO2 ν0 follows the spectral grid, not CO2.** The SSM computes absorption only every 73.75 cm⁻¹, at 640 and
   713.75 cm⁻¹ near the CO2 band. The CO2 triangle is much narrower (l ≈ 12 cm⁻¹), so the loss depends mostly on the
-  position of ν0 between two grid points. Free runs put CO2 ν0 near 625, 661, 699 or 730 cm⁻¹. The CO2 band itself is centred
-  at 667 cm⁻¹.
+  position of ν0 between two grid points. Free runs put CO2 ν0 near 625, 661, 699 or 730 cm⁻¹. The CO2 band itself is
+  centred at 667 cm⁻¹.
 - **The free result is unstable.** The value a run finds changes with the seed, the weights and the number of evaluations.
 - **The fixed result is stable.** Three of five W26 seeds and all five CP26 seeds reach the same minimum, within 0.05 %.
 
@@ -102,14 +84,15 @@ python scripts/run_tuning.py --constraint hard               # the same with bot
 python analysis/analyze_runs.py runs                         # tables and figures of your runs
 ```
 
-These commands run on a laptop. The larger campaigns, including the final round, ran on a Slurm cluster (job scripts in
-[slurm/](slurm/)). [docs/USAGE.md](docs/USAGE.md) lists all options, the output files and the Python interface.
+These commands run on a laptop. The final round (10 runs of 2 to 3.5 h) needs a Slurm cluster; the job scripts are in
+[slurm/](slurm/), with [instructions](examples/final_parameters/README.md#2-submit-the-slurm-jobs).
+[docs/USAGE.md](docs/USAGE.md) lists all options, the output files and the Python interface.
 
 Examples:
 
-- [`quickstart.ipynb`](examples/quickstart.ipynb): the loss, a short tune and the shipped results, in about a minute.
+- [`quickstart.ipynb`](examples/quickstart.ipynb): the loss, a short tune and the final triangles, in under a minute.
 - [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): every table and figure of the ratio sweep, explained step by step.
-- [`final_parameters/`](examples/final_parameters/): every step behind the final triangles, from the choice of constraint to the figures above.
+- [`final_parameters/`](examples/final_parameters/): every step behind the final triangles, from the choice of constraint to the figure above.
 - [`soft_equals_hard/`](examples/soft_equals_hard/): proof and demonstration that an infinitely strong soft constraint on ν0 is the hard constraint.
 
 ## The loss
@@ -126,19 +109,19 @@ C_paper. [docs/USAGE.md](docs/USAGE.md#weights) lists the options for other weig
 
 ## Results: `results/`
 
-| folder | runs | settings | evaluations | machine and date |
-|---|---|---|---|---|
-| `final/` | 10 | **final triangles**: 2 sets × 5 seeds, CO2 and H2O vib-rot ν0 fixed, paper weights | 15 000 | Ginsburg, Dec 2026 |
-| `ratio_sweep/` | 64 | 2 sets × f1/f0 ∈ {0.5 … 53.3} × λ ∈ {0, 0.1, 0.3, 1}; CO2 share 0.465 | 15 000 | Ginsburg, Nov 2026 |
-| `weight_grid/` | 30 | 2 sets × raw f0 ∈ {0.05, 0.15, 0.5} × f1 ∈ {0.25 … 4}, f2 = 1 | 5 000 | Ginsburg, Nov 2026 |
-| `optimizers/` | 12 | 2 sets × optimizer (multistart, local, Powell, CMA-ES × 3 seeds) at the paper weights | 5 000 | laptop, Oct 2026 |
-| `f1_sweep/` | 11 | 2 sets × f1 ∈ {0.125 … 4} with f0 = 0.15, f2 = 1 (CP26 f1 = 1, 2 warm-started) | 2 500-5 000 | laptop, Oct 2026 |
-| `fixed_nu0_co2/` | 12 | as `f1_sweep`, with CO2 ν0 fixed at its default | 2 500-5 000 | laptop, Oct 2026 |
+| folder | runs | settings | evaluations |
+|---|---|---|---|
+| `final/` | 10 | **final triangles**: 2 sets × 5 seeds, CO2 and H2O vib-rot ν0 fixed, paper weights | 15 000 |
+| `ratio_sweep/` | 64 | 2 sets × f1/f0 ∈ {0.5 … 53.3} × λ ∈ {0, 0.1, 0.3, 1}; CO2 share 0.465 | 15 000 |
+| `weight_grid/` | 30 | 2 sets × raw f0 ∈ {0.05, 0.15, 0.5} × f1 ∈ {0.25 … 4}, f2 = 1 | 5 000 |
+| `optimizers/` | 12 | 2 sets × optimizer (multistart, local, Powell, CMA-ES × 3 seeds) at the paper weights | 5 000 |
+| `f1_sweep/` | 11 | 2 sets × f1 ∈ {0.125 … 4} with f0 = 0.15, f2 = 1 (CP26 f1 = 1, 2 warm-started) | 2 500-5 000 |
+| `fixed_nu0_co2/` | 12 | as `f1_sweep`, with CO2 ν0 fixed at its default | 2 500-5 000 |
 
-Ginsburg is Columbia's Slurm cluster. All runs use multistart L-BFGS-B from the published triangles unless the folder
-says otherwise, the same 50/50 split and the same pyRTE-RRTMGP commit. Each folder has a `summary.md` table of its
-runs. The per-evaluation logs are left out to keep the repository small. `bash analysis/make_results.sh` rebuilds every
-table and figure from the shipped files.
+All runs use multistart L-BFGS-B from the published triangles unless the folder says otherwise, the same 50/50 split and
+the same pyRTE-RRTMGP commit. Each folder has a `summary.md` table of its runs, except `final/`, which has
+`final_parameters.md`. The per-evaluation logs are left out to keep the repository small.
+`bash analysis/make_results.sh` rebuilds every table and figure from the shipped files.
 
 ## Repository layout
 
@@ -146,7 +129,7 @@ table and figure from the shipped files.
 src/ssm_tuning/      the package: loss.py (states, radiative quantities, cost), tune.py (bounds, mapping, multi-dataset loss)
   data/              CKDMIP, RFMIP and RCE state files from rte-examples (2.7 MB)
 scripts/             run_tuning.py, the tuning driver
-slurm/               Slurm jobs of the final round (Columbia Ginsburg)
+slurm/               Slurm jobs of the final round
 examples/            quickstart notebook, worked example of the final triangles, soft = hard proof
 analysis/            analyze_runs.py (tables and figures of any folder of runs), the same as a notebook, figure style
 results/             the shipped runs of six campaigns; the final triangles are in final/

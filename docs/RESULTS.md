@@ -15,9 +15,7 @@ the training profiles and reported on the test profiles. RMSE units: flux and fo
 | W26 | 12.70 | 33.8 | 4.49 | 3.15 |
 | CP26 | 13.53 | 12.3 | 4.46 | 7.22 |
 
-W26 has a large flux error and CP26 a large CO2 forcing error. Both have a heating-rate error of about 4.5 K day⁻¹,
-and 96–100 % of its squared error comes from levels above 10 hPa, where the SSM cools too little
-([errors by pressure](../results/final/final_parameters.md#errors-by-pressure)).
+W26 has a large flux error and CP26 a large CO2 forcing error. Both have a heating-rate error of about 4.5 K day⁻¹.
 
 ## 2. Optimizer comparison (`results/optimizers/`, paper weights, 5000 evaluations)
 
@@ -53,9 +51,8 @@ campaigns show this, each with a different design of the weights:
 ![Test flux RMSE against test heating RMSE in the ratio sweep, λ = 0](../results/ratio_sweep/figures/tradeoff_rmse_flux_vs_heating_lam0.png)
 
 The solution moves in **steps** as the ratio changes. The points off the trend sit in a different CO2 ν0 basin (bottom
-row of the next figure). The heating-rate error changes much less than the flux error. Most of it comes from above
-10 hPa, where the tuning barely changes it (section 1), and that likely limits the effect of any weighting. The best runs
-by train C_paper are W26 at f1/f0 = 26.7 (test C_paper 5.712) and CP26 at 13.3 (5.716), both with ν0 free.
+row of the next figure). The heating-rate error changes much less than the flux error. The best runs by train C_paper
+are W26 at f1/f0 = 26.7 (test C_paper 5.712) and CP26 at 13.3 (5.716), both with ν0 free.
 
 ![Test errors, C_paper and CO2 ν0 against f1/f0, one line per ν0 penalty λ](../results/ratio_sweep/figures/vs_ratio.png)
 
@@ -111,9 +108,6 @@ shows three things:
 
 - **CO2 share.** No campaign varies the CO2 weight f2 on its own. A `--co2-share` sweep would separate a heating-CO2
   trade-off from the basin effect.
-- **Heating rate above 10 hPa.** The heating term of the loss comes almost entirely from above 10 hPa, where the
-  tuning barely changes the error. A heating term limited to lower levels, or weighted by pressure, would let the
-  tuning act on the troposphere.
 - **Spectral grid.** The tuned values are tied to the SSM's 41-point grid. Tuning on a finer grid (the `nus` argument
   of the SSM's `GasOptics`) would test the link between the grid and the CO2 basins.
 - **Test profiles.** The test profiles come from the same three datasets as the training profiles. Tuning on two

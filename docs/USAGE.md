@@ -65,7 +65,7 @@ all RFMIP experiments together, and both RCE variants together. The split is the
 ### On a Slurm cluster
 
 The jobs in `slurm/` run the final round, for any constraint. The
-[worked example](../examples/final_parameters/README.md) gives the commands.
+[worked example](../examples/final_parameters/README.md#2-submit-the-slurm-jobs) gives the commands.
 
 ## Analysis: `analysis/`
 

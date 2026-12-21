@@ -1,7 +1,6 @@
 """Regression tests against a stored tuning run, on the RCE test profiles only (a few seconds).
 
-The stored run is results/ratio_sweep/W26_multistart_s0_r6.67_lam0_b15000 (made on the Ginsburg cluster with the same
-pyRTE-RRTMGP commit). The first use downloads the RRTMGP data (about 100 MB) into pyrte_rrtmgp's cache.
+The stored run is results/ratio_sweep/W26_multistart_s0_r6.67_lam0_b15000 (made with the same pyRTE-RRTMGP commit). The first use downloads the RRTMGP data (about 100 MB) into pyrte_rrtmgp's cache.
 
   usage:  pytest
 """
