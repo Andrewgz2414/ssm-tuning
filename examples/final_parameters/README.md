@@ -96,15 +96,3 @@ for r in csv.DictReader(open("results/final/final_triangles.csv")):
             triangles["triangles"].loc[r["triangle"], p] = float(r[p])
 gas_optics = GasOptics(spectral_data=triangles)
 ```
-
-## Caveats
-
-- **Hard fits worse than free.** Training C_paper is 10 % (W26) and 12 % (CP26) higher than with ν0 free, mostly
-  through the CO2 forcing error (test RMSE 1.8-1.9 against 1.1 W m⁻²). Nearly all of this comes from the CO2 ν0:
-  fixing the H2O vib-rot ν0 as well adds only 0.2-0.3 %.
-- **The H2O rotational ν0 and κ0 are effective values, not spectroscopy.** The final ν0 of both sets lands exactly on a
-  point of the 41-point spectral grid (123.75 cm⁻¹), with κ0 at or near its upper bound of 10⁴ m² kg⁻¹. For CP26 the
-  bound is active, but moving κ0 past it lowers the test cost by 0.3 % at most.
-- **The CP26 continuum is weaker, not off.** Its κ0 ends at the lower bound of 0.01 m² kg⁻¹, 10 times below the
-  published value, and the cost rises past the bound. Over a typical water column of 25 kg m⁻² this κ0 still gives an
-  optical depth of about 0.25.
