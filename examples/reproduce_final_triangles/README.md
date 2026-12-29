@@ -1,10 +1,18 @@
 # Reproduce the final triangles
 
-This example shows the way from the tuning runs to the final triangles. It has four steps:
+**Start with the notebook [`make_final.ipynb`](make_final.ipynb).** Part 1 reproduces the final triangles step by step. Part 2 runs
+your own optimization, with all settings in one cell and a list of the places to change in the code.
+
+| file | use |
+|---|---|
+| [`make_final.ipynb`](make_final.ipynb) | the notebook, with explanations |
+| [`make_final.py`](make_final.py) | part 1 as a script. It saves the tables and the figure and runs after the Slurm jobs. |
+
+The rest of this page describes the full way to the final triangles, with the tuning itself. It has four steps:
 
 1. Choose the constraint on the band centres.
 2. Run the tuning with several seeds, as Slurm jobs.
-3. Pick the best run and make the tables and the figure with [`make_final.py`](make_final.py).
+3. Pick the best run and make the tables and the figure.
 4. Use the final triangles.
 
 The tuning runs are already in [`results/final/`](../../results/final/), so step 3 works on a laptop without step 2.
@@ -72,8 +80,8 @@ Seeds 3 and 4 start from the earlier soft run and the earlier run with only the 
 
 ## 3. Make the final tables and figure
 
-`make_final.py` turns the finished runs into the final result. It does no tuning. From the repository root, it takes about
-10 s:
+`make_final.py` turns the finished runs into the final result, with the same six steps as part 1 of the notebook. It does no
+tuning. From the repository root, it takes about 10 s:
 
 ```bash
 python examples/reproduce_final_triangles/make_final.py

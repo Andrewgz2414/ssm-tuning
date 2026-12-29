@@ -12,12 +12,13 @@ cost function of Czarnecki & Brath (2026, Eq. 3).
 
 Start with the **[installation](docs/INSTALL.md)**. The **[quick start](docs/QUICKSTART.md)** then runs a first short tuning.
 
-After that, there are two ways to go on:
+After that, there are three ways to go on:
 
 | goal | go to | content |
 |---|---|---|
 | **Try the package yourself** | [`tutorial.ipynb`](examples/tutorial.ipynb) | Explains each step with code and figures on the smallest dataset. It takes less than a minute on a laptop. Its short tuning is only a demonstration. |
-| **Reproduce the results of this repository** | [`reproduce_final_triangles/`](examples/reproduce_final_triangles/) | Gives every step behind the final triangles. The tables and the figure take about 10 s from the stored runs. The full tuning (10 runs of 2 to 3.5 h) needs a Slurm cluster. |
+| **Reproduce the results of this repository** | [`reproduce_final_triangles/`](examples/reproduce_final_triangles/) | Gives every step behind the final triangles. A notebook makes the tables and the figure from the stored runs in less than a minute. The full tuning (10 runs of 2 to 3.5 h) needs a Slurm cluster. |
+| **Run your own optimization** | [`make_final.ipynb`](examples/reproduce_final_triangles/make_final.ipynb), part 2 | Holds all settings in one cell, and lists the places to change in the code. |
 
 More:
 

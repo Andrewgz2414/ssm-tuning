@@ -259,4 +259,6 @@ figure. `python examples/reproduce_final_triangles/make_final.py` makes the tabl
 
 - [Tutorial notebook](../examples/tutorial.ipynb): the nine steps with output and figures.
 - [Reproduce the final triangles](../examples/reproduce_final_triangles/): the steps behind the results of this repository.
+- [Your own optimization](../examples/reproduce_final_triangles/make_final.ipynb): part 2 of this notebook lists the settings and
+  the places to change in the code.
 - [RESULTS.md](RESULTS.md): the findings of all runs.
