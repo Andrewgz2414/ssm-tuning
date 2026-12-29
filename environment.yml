@@ -27,5 +27,5 @@ dependencies:
   - cma
   - matplotlib
   - pytest
-  - ipykernel
+  - notebook
   - pip

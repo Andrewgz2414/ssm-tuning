@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
-notebook = ["ipykernel"]
+notebook = ["notebook"]
 
 [build-system]
 requires = ["setuptools>=64"]

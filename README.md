@@ -86,11 +86,18 @@ python analysis/analyze_runs.py runs                         # tables and figure
 
 These commands run on a laptop. The final round (10 runs of 2 to 3.5 h) needs a Slurm cluster; the job scripts are in
 [slurm/](slurm/), with [instructions](examples/final_parameters/README.md#2-submit-the-slurm-jobs).
-[docs/USAGE.md](docs/USAGE.md) lists all options, the output files and the Python interface.
+[docs/USAGE.md](docs/USAGE.md) explains every step, from the atmospheric profiles to the tuned triangles in
+pyRTE-RRTMGP, and lists all options.
+
+The tutorial runs these steps in a notebook, in under a minute:
+
+```bash
+jupyter notebook examples/tutorial.ipynb
+```
 
 Examples:
 
-- [`quickstart.ipynb`](examples/quickstart.ipynb): the loss, a short tune and the final triangles, in under a minute.
+- [`tutorial.ipynb`](examples/tutorial.ipynb): the nine steps of docs/USAGE.md with output and figures.
 - [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): every table and figure of the ratio sweep, explained step by step.
 - [`final_parameters/`](examples/final_parameters/): every step behind the final triangles, from the choice of constraint to the figure above.
 - [`soft_equals_hard/`](examples/soft_equals_hard/): proof and demonstration that an infinitely strong soft constraint on ν0 is the hard constraint.
@@ -130,10 +137,10 @@ src/ssm_tuning/      the package: loss.py (states, radiative quantities, cost), 
   data/              CKDMIP, RFMIP and RCE state files from rte-examples (2.7 MB)
 scripts/             run_tuning.py, the tuning driver
 slurm/               Slurm jobs of the final round
-examples/            quickstart notebook, worked example of the final triangles, soft = hard proof
+examples/            tutorial notebook, worked example of the final triangles, soft = hard proof
 analysis/            analyze_runs.py (tables and figures of any folder of runs), the same as a notebook, figure style
 results/             the shipped runs of six campaigns; the final triangles are in final/
-docs/                RESULTS.md (findings), USAGE.md (options, outputs, Python interface)
+docs/                RESULTS.md (findings), USAGE.md (steps from profiles to tuned triangles, options)
 tests/               regression tests against a stored run (pytest)
 ```
 
