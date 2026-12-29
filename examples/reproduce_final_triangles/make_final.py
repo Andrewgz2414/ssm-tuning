@@ -4,7 +4,7 @@ Every run in results/ and in DIR at the paper weights falls into one group: free
 H2O vib-rot nu0 both fixed). In each group the run with the lowest training loss wins. The winner of the group
 CONSTRAINT, taken from DIR only, gives the final triangles. Test scores are reported, never used to choose.
 
-  usage:  python examples/final_parameters/make_final.py [DIR] [CONSTRAINT] [LAMBDA]   (defaults: results/final hard 0.1)
+  usage:  python examples/reproduce_final_triangles/make_final.py [DIR] [CONSTRAINT] [LAMBDA]   (defaults: results/final hard 0.1)
   output: DIR/final_triangles.csv                 nu0, l and kappa0 of every triangle, published and final
           DIR/final_parameters.md                 the same table, free / soft / hard compared, the parameters at a
                                                   search bound and the spread between seeds
@@ -68,7 +68,7 @@ for path in sorted(paths):
 
 # --- 2. the final run of each set, its parameters and the comparison of free, soft and hard
 md = [f"# Final triangles: {constraint} constraint" + (f", λ = {lam:g}" if constraint == "soft" else ""), "",
-      "Written by `examples/final_parameters/make_final.py`. Paper weights. The run with the lowest training loss wins; "
+      "Written by `examples/reproduce_final_triangles/make_final.py`. Paper weights. The run with the lowest training loss wins; "
       "test scores are on the held-out profiles. RMSE units: flux and forcing W m⁻², heating rate K day⁻¹."]
 rows, finals = [], {}
 for s in ("W26", "CP26"):

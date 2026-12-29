@@ -236,7 +236,7 @@ for s in 0 1 2; do python scripts/run_tuning.py --constraint hard --seed $s & do
 ```
 
 The jobs in `slurm/` run the final round on a Slurm cluster, for any constraint. The
-[worked example](../examples/final_parameters/README.md#2-submit-the-slurm-jobs) gives the commands.
+[reproduction guide](../examples/reproduce_final_triangles/README.md#2-submit-the-slurm-jobs) gives the commands.
 
 ## Tables and figures
 
@@ -251,12 +251,12 @@ python analysis/analyze_runs.py --help                                          
 ```
 
 [analyze_runs.ipynb](../analysis/analyze_runs.ipynb) has the same code as a notebook and explains every step and every
-figure. `python examples/final_parameters/make_final.py` makes the tables and figures of the final triangles, and
+figure. `python examples/reproduce_final_triangles/make_final.py` makes the tables and figures of the final triangles, and
 `bash analysis/make_results.sh` rebuilds everything in `results/`. All figures use the style in
 `analysis/paper.mplstyle` and are written as PDF and PNG.
 
 ## See also
 
 - [Tutorial notebook](../examples/tutorial.ipynb): the nine steps with output and figures.
-- [Worked example](../examples/final_parameters/): the steps behind the final triangles.
+- [Reproduce the final triangles](../examples/reproduce_final_triangles/): the steps behind the results of this repository.
 - [RESULTS.md](RESULTS.md): the findings of all runs.

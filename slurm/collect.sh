@@ -11,4 +11,4 @@
 set -eo pipefail
 cd "$SLURM_SUBMIT_DIR"
 export HDF5_USE_FILE_LOCKING=FALSE MPLBACKEND=Agg
-python examples/final_parameters/make_final.py "${OUT:-results/final}" "${CONSTRAINT:-hard}" "${LAMBDA:-0.1}"
+python examples/reproduce_final_triangles/make_final.py "${OUT:-results/final}" "${CONSTRAINT:-hard}" "${LAMBDA:-0.1}"

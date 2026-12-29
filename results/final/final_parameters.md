@@ -1,6 +1,6 @@
 # Final triangles: hard constraint
 
-Written by `examples/final_parameters/make_final.py`. Paper weights. The run with the lowest training loss wins; test scores are on the held-out profiles. RMSE units: flux and forcing W m⁻², heating rate K day⁻¹.
+Written by `examples/reproduce_final_triangles/make_final.py`. Paper weights. The run with the lowest training loss wins; test scores are on the held-out profiles. RMSE units: flux and forcing W m⁻², heating rate K day⁻¹.
 
 ## W26
 

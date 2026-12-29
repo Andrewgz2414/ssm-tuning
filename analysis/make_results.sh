@@ -12,4 +12,4 @@ python analysis/analyze_runs.py results/ratio_sweep --steps metrics,ratio > /dev
 python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0
 python analysis/analyze_runs.py results/ratio_sweep --steps tradeoff --lam 0 --metric bias
 # the final triangles: tables and figures
-python examples/final_parameters/make_final.py > /dev/null
+python examples/reproduce_final_triangles/make_final.py > /dev/null

@@ -10,15 +10,19 @@ cost function of Czarnecki & Brath (2026, Eq. 3).
 
 ## Getting started
 
-- **[Install](docs/INSTALL.md)**: set up the environment and the package.
-- **[Quick start](docs/QUICKSTART.md)**: score the published triangles and run a first short tuning.
-- **[Tutorial](examples/tutorial.ipynb)**: a notebook that explains each step with figures.
-- **[Usage](docs/USAGE.md)**: every step and all options.
+Start with the **[installation](docs/INSTALL.md)**. The **[quick start](docs/QUICKSTART.md)** then runs a first short tuning.
 
-More examples:
+After that, there are two ways to go on:
 
+| goal | go to | content |
+|---|---|---|
+| **Try the package yourself** | [`tutorial.ipynb`](examples/tutorial.ipynb) | Explains each step with code and figures on the smallest dataset. It takes less than a minute on a laptop. Its short tuning is only a demonstration. |
+| **Reproduce the results of this repository** | [`reproduce_final_triangles/`](examples/reproduce_final_triangles/) | Gives every step behind the final triangles. The tables and the figure take about 10 s from the stored runs. The full tuning (10 runs of 2 to 3.5 h) needs a Slurm cluster. |
+
+More:
+
+- [Usage](docs/USAGE.md): every step and all options.
 - [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): the tables and figures of the ratio sweep, step by step.
-- [`final_parameters/`](examples/final_parameters/): the steps behind the final triangles, with the Slurm jobs.
 - [`soft_equals_hard/`](examples/soft_equals_hard/): proof that an infinitely strong soft constraint on ν0 is the hard constraint.
 
 ## Final triangles
@@ -65,7 +69,8 @@ centres fixed:
 Fixing the band centres costs mostly CO2 forcing accuracy: its test RMSE is 1.8–1.9 W m⁻² instead of 1.1.
 Fixing the H2O vib-rot ν0 on top of the CO2 ν0 adds only 0.2–0.3 % to the cost.
 
-The [worked example](examples/final_parameters/) gives the steps to make the final triangles and the code to load them.
+[reproduce_final_triangles/](examples/reproduce_final_triangles/) gives the steps to make the final triangles and the code
+to load them.
 [docs/RESULTS.md](docs/RESULTS.md) summarizes all runs.
 
 ## The loss
@@ -93,7 +98,7 @@ src/ssm_tuning/      the package: loss.py (states, radiative quantities, cost), 
   data/              CKDMIP, RFMIP and RCE state files from rte-examples (2.7 MB)
 scripts/             run_tuning.py, the tuning driver
 slurm/               Slurm jobs of the final round
-examples/            tutorial notebook, worked example of the final triangles, soft = hard proof
+examples/            tutorial notebook, reproduction of the final triangles, soft = hard proof
 analysis/            analyze_runs.py (tables and figures of any folder of runs), the same as a notebook, figure style
 results/             the shipped runs of six campaigns; the final triangles are in final/
 docs/                INSTALL.md, QUICKSTART.md, USAGE.md (all steps and options), RESULTS.md (findings)
