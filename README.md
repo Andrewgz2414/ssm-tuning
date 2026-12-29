@@ -80,21 +80,11 @@ The paper's weights are f0 = 0.15, f1 = f2 = 1, and the cost at these weights is
 of each dataset are used for tuning and half for testing. Runs are chosen by training C_paper and reported by test
 C_paper. [docs/USAGE.md](docs/USAGE.md#weights) lists the options for other weights.
 
-## Results: `results/`
+## Results
 
-| folder | runs | settings | evaluations |
-|---|---|---|---|
-| `final/` | 10 | **final triangles**: 2 sets × 5 seeds, CO2 and H2O vib-rot ν0 fixed, paper weights | 15 000 |
-| `ratio_sweep/` | 64 | 2 sets × f1/f0 ∈ {0.5 … 53.3} × λ ∈ {0, 0.1, 0.3, 1}; CO2 share 0.465 | 15 000 |
-| `weight_grid/` | 30 | 2 sets × raw f0 ∈ {0.05, 0.15, 0.5} × f1 ∈ {0.25 … 4}, f2 = 1 | 5 000 |
-| `optimizers/` | 12 | 2 sets × optimizer (multistart, local, Powell, CMA-ES × 3 seeds) at the paper weights | 5 000 |
-| `f1_sweep/` | 11 | 2 sets × f1 ∈ {0.125 … 4} with f0 = 0.15, f2 = 1 (CP26 f1 = 1, 2 warm-started) | 2 500-5 000 |
-| `fixed_nu0_co2/` | 12 | as `f1_sweep`, with CO2 ν0 fixed at its default | 2 500-5 000 |
-
-All runs use multistart L-BFGS-B from the published triangles unless the folder says otherwise, the same 50/50 split and
-the same pyRTE-RRTMGP commit. Each folder has a `summary.md` table of its runs, except `final/`, which has
-`final_parameters.md`. The per-evaluation logs are left out to keep the repository small.
-`bash analysis/make_results.sh` rebuilds every table and figure from the shipped files.
+- **[Final triangles](results/final/final_parameters.md)**: all final parameters and their errors.
+- **[Tuning runs](results/README.md)**: an overview of the 139 runs and the main results.
+- **[Findings](docs/RESULTS.md)**: the detailed results, with figures.
 
 ## Repository layout
 
