@@ -36,7 +36,7 @@ except ModuleNotFoundError as err:
         raise
     raise ImportError(
         "ssm_tuning needs the pyRTE-RRTMGP build with the SSM module (pyrte_rrtmgp.ssm). "
-        "The release on PyPI/conda-forge does not have it yet; install the pinned commit, see README.md, 'Install'."
+        "The release on PyPI/conda-forge does not have it yet; install the pinned commit, see docs/INSTALL.md."
     ) from err
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")  # the three rte-examples state files

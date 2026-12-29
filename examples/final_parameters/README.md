@@ -27,7 +27,7 @@ Slurm jobs on a cluster. The scripts are in [`slurm/`](../../slurm/):
 - `final_round.sh` is the job array, one task per run.
 - `collect.sh` starts after all 10 tasks succeed and writes the final tables and figure.
 
-**Setup.** Install the repository on the cluster ([README](../../README.md#install)) and run `pytest` once. This also
+**Setup.** Install the repository on the cluster ([INSTALL.md](../../docs/INSTALL.md)) and run `pytest` once. This also
 downloads the RRTMGP data, which the jobs then share.
 
 **Environment.** The jobs inherit the environment that is active at submission. The second line is only needed on clusters

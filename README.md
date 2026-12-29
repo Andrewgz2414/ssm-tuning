@@ -8,6 +8,19 @@ centre ν0, a width l and a peak strength κ0: κ(ν) = κ0 exp(−|ν − ν0| 
 RTE-RRTMGP fluxes, heating rates and CO2 forcing on three sets of atmospheric profiles (CKDMIP, RFMIP, RCE), with the
 cost function of Czarnecki & Brath (2026, Eq. 3).
 
+## Getting started
+
+- **[Install](docs/INSTALL.md)**: set up the environment and the package.
+- **[Quick start](docs/QUICKSTART.md)**: score the published triangles and run a first short tuning.
+- **[Tutorial](examples/tutorial.ipynb)**: a notebook that explains each step with figures.
+- **[Usage](docs/USAGE.md)**: every step and all options.
+
+More examples:
+
+- [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): the tables and figures of the ratio sweep, step by step.
+- [`final_parameters/`](examples/final_parameters/): the steps behind the final triangles, with the Slurm jobs.
+- [`soft_equals_hard/`](examples/soft_equals_hard/): proof that an infinitely strong soft constraint on ν0 is the hard constraint.
+
 ## Final triangles
 
 Both published sets are tuned: W26 (Williams 2026) and CP26 (Czarnecki & Pincus 2026). The band centres of CO2 and of
@@ -55,53 +68,6 @@ Fixing the H2O vib-rot ν0 on top of the CO2 ν0 adds only 0.2–0.3 % to the co
 The [worked example](examples/final_parameters/) gives the steps to make the final triangles and the code to load them.
 [docs/RESULTS.md](docs/RESULTS.md) summarizes all runs.
 
-## Install
-
-The SSM is not in a pyRTE-RRTMGP release yet. Install pyRTE-RRTMGP from the commit these results were made with,
-then this package. You need [conda](https://github.com/conda-forge/miniforge) (miniforge recommended).
-
-```bash
-git clone https://github.com/Andrewgz2414/ssm-tuning.git
-cd ssm-tuning
-conda env create -f environment.yml
-conda activate ssm-tuning
-python -m pip install --no-build-isolation --no-cache-dir "pyrte_rrtmgp @ git+https://github.com/Andrewgz2414/pyRTE-RRTMGP@91dddf02554e189b11b46cc163e25b29eb2debd5"
-python -m pip install -e .
-pytest
-```
-
-`pip install pyrte_rrtmgp` compiles a small C++ extension against the `rte_rrtmgp` conda package, which
-`environment.yml` provides together with the compilers. The first run downloads the RRTMGP data files
-(about 100 MB) into pyRTE-RRTMGP's cache. `pytest` takes a few seconds and checks the install against a stored run.
-
-## Quick start
-
-```bash
-python -m ssm_tuning.loss                                    # loss of the published triangles on CKDMIP (2 s)
-python scripts/run_tuning.py --datasets rce --budget 200     # a first tune on the small RCE set (about 6 s)
-python scripts/run_tuning.py                                 # W26, paper weights, all data, 5000 evaluations (~12 min)
-python scripts/run_tuning.py --constraint hard               # the same with both ν0 held at their published values
-python analysis/analyze_runs.py runs                         # tables and figures of your runs
-```
-
-These commands run on a laptop. The final round (10 runs of 2 to 3.5 h) needs a Slurm cluster; the job scripts are in
-[slurm/](slurm/), with [instructions](examples/final_parameters/README.md#2-submit-the-slurm-jobs).
-[docs/USAGE.md](docs/USAGE.md) explains every step, from the atmospheric profiles to the tuned triangles in
-pyRTE-RRTMGP, and lists all options.
-
-The tutorial runs these steps in a notebook, in under a minute:
-
-```bash
-jupyter notebook examples/tutorial.ipynb
-```
-
-Examples:
-
-- [`tutorial.ipynb`](examples/tutorial.ipynb): the nine steps of docs/USAGE.md with output and figures.
-- [`analyze_runs.ipynb`](analysis/analyze_runs.ipynb): every table and figure of the ratio sweep, explained step by step.
-- [`final_parameters/`](examples/final_parameters/): every step behind the final triangles, from the choice of constraint to the figure above.
-- [`soft_equals_hard/`](examples/soft_equals_hard/): proof and demonstration that an infinitely strong soft constraint on ν0 is the hard constraint.
-
 ## The loss
 
     C = f0 RMSE(F) + f1 RMSE(H) + f2 RMSE(forcing_CO2)
@@ -140,7 +106,7 @@ slurm/               Slurm jobs of the final round
 examples/            tutorial notebook, worked example of the final triangles, soft = hard proof
 analysis/            analyze_runs.py (tables and figures of any folder of runs), the same as a notebook, figure style
 results/             the shipped runs of six campaigns; the final triangles are in final/
-docs/                RESULTS.md (findings), USAGE.md (steps from profiles to tuned triangles, options)
+docs/                INSTALL.md, QUICKSTART.md, USAGE.md (all steps and options), RESULTS.md (findings)
 tests/               regression tests against a stored run (pytest)
 ```
 

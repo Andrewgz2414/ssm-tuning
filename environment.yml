@@ -1,4 +1,4 @@
-# conda env create -f environment.yml, then follow README.md, "Install" (pyRTE-RRTMGP with the SSM, then this package).
+# conda env create -f environment.yml, then follow docs/INSTALL.md (pyRTE-RRTMGP with the SSM, then this package).
 name: ssm-tuning
 channels:
   - conda-forge

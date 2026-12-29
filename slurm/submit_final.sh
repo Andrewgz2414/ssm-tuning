@@ -6,7 +6,7 @@
 #   CONSTRAINT=soft LAMBDA=1 OUT=results/final_soft bash slurm/submit_final.sh       # soft constraint
 set -eo pipefail
 [ -f scripts/run_tuning.py ] || { echo "Run this from the repository root (the ssm-tuning folder)"; exit 1; }
-python -c "import pyrte_rrtmgp.ssm" || { echo "Activate the conda environment first (README.md, Install)"; exit 1; }
+python -c "import pyrte_rrtmgp.ssm" || { echo "Activate the conda environment first (docs/INSTALL.md)"; exit 1; }
 mkdir -p logs
 job=$(sbatch --parsable slurm/final_round.sh)
 job=${job%%;*}

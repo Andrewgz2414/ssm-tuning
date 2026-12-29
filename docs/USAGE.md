@@ -4,7 +4,7 @@ This page gives the steps to score, change and tune the triangles of the simple 
 tuned triangles in pyRTE-RRTMGP. The [tutorial notebook](../examples/tutorial.ipynb) runs the same steps and shows the
 output and figures.
 
-The [README](../README.md#install) covers the installation. Run every command and code block from the repository root.
+[INSTALL.md](INSTALL.md) covers the installation. Run every command and code block from the repository root.
 
 ## The SSM and RRTMGP
 

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Tune the triangle parameters of the RTE simple spectral model (SSM) against RRTMGP with the Czarnecki & Brath 2026 cost function."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
-# pyrte_rrtmgp must be the build with the SSM module (pyrte_rrtmgp.ssm); see README.md, "Install".
+# pyrte_rrtmgp must be the build with the SSM module (pyrte_rrtmgp.ssm); see docs/INSTALL.md.
 # It is not pinned here because pip would then try to rebuild it on every install.
 dependencies = [
   "pyrte_rrtmgp",
